@@ -27,6 +27,24 @@ Die Raum-Ansicht liegt unter `/app/` und wird von unseren Seiten eingebettet. Im
 - `/gast?f=<folge>#k=<passwort>` Empfang für Gäste, danach der Aufnahmeraum
 - `/check?f=<folge>#k=<passwort>` Technik-Check, der am Ende direkt ins Studio führt
 - `/t/<kürzel>` persönlicher Link in den Teamraum
+- `/t/<kürzel>/leitung` Leitungsseite fürs Team: Sessions anlegen, Links für Gäste kopieren, Aufnahmen herunterladen, Passwort erneuern, Session löschen
+
+## Aufnahme und Backend
+
+Jede Person im Aufnahmeraum zeichnet ihre eigene Kamera und ihr eigenes Mikrofon **lokal** auf (`branding/site/aufnahme.js`, MP4 mit H.264 und AAC, sonst WebM) und lädt die Teile laufend hoch. Start und Stopp gibt die Leitung im Raum für alle vor. Bricht ein Browser ab, bleibt alles erhalten, was bis dahin hochgeladen war.
+
+Das Backend ist eine Pages Function (`functions/api/[[pfad]].js`) mit einem R2-Speicher (`lehrenlieben-studio`, Speicherort EU, Binding `R2`):
+
+```
+sessions/<id>.json                        Session: Titel, Passwort, Aufnahme-Zustand
+aufnahmen/<id>/<take>/<spur>/meta.json    Name, Format, Auflösung, Startzeit (Serveruhr, ms)
+aufnahmen/<id>/<take>/<spur>/000000 …     Teile in Reihenfolge
+aufnahmen/<id>/<take>/<spur>/fertig.json  Spur vollständig hochgeladen
+```
+
+Der Download (`/api/datei/<id>/<take>/<spur>?k=<kürzel>`) hängt die Teile zu einer Datei aneinander. Die Startzeiten in `meta.json` erlauben es, die Spuren im Schnitt zueinander auszurichten (Genauigkeit etwa eine Zehntelsekunde).
+
+Zugriff: Team über das Kürzel (Kopfzeile `x-ll-team` oder `?k=`), Gäste nur mit dem Session-Passwort (`x-ll-pw`) und nur zum Hochladen ihrer eigenen Spur.
 
 ## Team-Links
 

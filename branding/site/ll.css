@@ -91,3 +91,36 @@ audio { width: 100%; margin-top: 14px; }
 .ergebnis li.offen span:first-child { color: var(--grau); }
 .ergebnis small { display: block; color: var(--grau); font-size: 14px; }
 h2 { font-family: var(--serif); font-weight: 700; font-size: 22px; margin: 28px 0 8px; }
+
+/* ── Leitungsseite ───────────────────────────────────────────────── */
+.mitte.oben { align-items: flex-start; }
+.reihe { display: flex; gap: 12px; flex-wrap: wrap; }
+.reihe input { flex: 1; min-width: 220px; }
+.reihe .knopf { margin-top: 0; }
+.session { border-top: 1px solid rgba(42, 32, 24, 0.12); margin-top: 34px; padding-top: 6px; }
+.session h2 { margin-top: 22px; font-size: 26px; }
+.session .leise { margin-top: 0; }
+.session .knopfzeile { margin-top: 14px; gap: 10px; }
+.session .knopfzeile .knopf.klein { margin-top: 0; }
+.spuren { list-style: none; margin: 18px 0 6px; font-size: 16px; }
+.spuren li { display: flex; justify-content: space-between; align-items: center; gap: 16px; padding: 10px 0; border-bottom: 1px solid rgba(42, 32, 24, 0.08); }
+.spuren li.take { font-weight: 700; font-size: 14px; color: var(--grau); border-bottom: 0; padding: 14px 0 2px; }
+.spuren small { display: block; color: var(--grau); font-size: 14px; }
+.spuren a { font-weight: 700; color: var(--amber-dunkel); white-space: nowrap; }
+.textzeile { display: flex; gap: 6px 22px; flex-wrap: wrap; margin-top: 12px; }
+.textknopf { background: none; border: 0; padding: 0; font: inherit; font-size: 14px; color: var(--grau); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.textknopf:hover { color: var(--tinte2); }
+.textknopf:focus-visible { outline: 3px solid var(--teal); outline-offset: 2px; }
+
+/* ── Aufnahme-Anzeige im Raum ────────────────────────────────────── */
+.raumtitel { display: flex; align-items: center; gap: 16px; }
+.raumtitel a { color: rgba(253, 248, 242, 0.75); text-underline-offset: 3px; }
+.aufnahme { font-size: 14px; font-weight: 600; color: rgba(253, 248, 242, 0.75); }
+.aufnahme[data-art="laeuft"] { color: var(--amber); }
+.aufnahme[data-art="laeuft"]::before { content: ""; display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: var(--amber); margin-right: 8px; }
+.aufnahme[data-art="fertig"] { color: var(--teal); }
+.aufnahmeknopf { font: inherit; font-size: 14px; font-weight: 700; padding: 7px 18px; border-radius: 100px; border: 0; background: var(--amber); color: #fff; cursor: pointer; }
+.aufnahmeknopf.stopp { background: #C4473A; }
+.aufnahmeknopf:focus-visible { outline: 3px solid var(--teal); outline-offset: 2px; }
+.aufnahmeknopf[disabled] { opacity: 0.6; }
+@media (max-width: 720px) { .aufnahme { display: none; } .aufnahme[data-art="laeuft"], .aufnahme[data-art="laedt"] { display: inline; font-size: 12px; } }

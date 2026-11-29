@@ -4,7 +4,7 @@
 <body class="raum">
 <header class="raumkopf">
   <a class="marke" href="/"><img src="/img/logo-256.png" alt="" /><span>Lehren <em>Lieben.</em></span></a>
-  <div class="raumtitel"><strong>Teamraum</strong> · <span id="wer"></span></div>
+  <div class="raumtitel"><a id="zurleitung" href="/">Sessions und Aufnahmen</a><span><strong>Teamraum</strong> · <span id="wer"></span></span></div>
 </header>
 <div class="buehne" id="buehne"></div>
 <script src="/ll.js"></script>
@@ -15,6 +15,7 @@
     location.replace("/ungueltig");
   } else {
     document.getElementById("wer").textContent = daten.name;
+    document.getElementById("zurleitung").href = "/t/" + daten.kuerzel + "/leitung";
     LL.betreten(document.getElementById("buehne"), LL.raumAdresse(daten));
   }
 </script>

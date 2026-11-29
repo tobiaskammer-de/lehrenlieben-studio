@@ -1,0 +1,195 @@
+// Backend des Studios. Alles liegt im R2-Speicher (Binding R2):
+//   sessions/<id>.json                               eine Session (Titel, Passwort, Aufnahme-Zustand)
+//   aufnahmen/<id>/<take>/<spur>/meta.json           wer, welches Format, Startzeit
+//   aufnahmen/<id>/<take>/<spur>/<000000…>           Teile der Aufnahme in Reihenfolge
+//   aufnahmen/<id>/<take>/<spur>/fertig.json         Spur ist vollständig hochgeladen
+// Team-Zugriff: Kopfzeile x-ll-team oder ?k=<kürzel>. Gast-Zugriff: Kopfzeile x-ll-pw (Session-Passwort).
+import { json, teamName, slug, zufall } from "../_lib/gemeinsam.js";
+
+const NAME_OK = /^[a-z0-9-]{1,40}$/;
+const TAKE_OK = /^[0-9]{8}-[0-9]{6}$/;
+const MAX_TEIL = 64 * 1024 * 1024;
+
+const sessionSchluessel = (id) => `sessions/${id}.json`;
+
+async function ladeSession(env, id) {
+  if (!NAME_OK.test(id || "")) return null;
+  const o = await env.R2.get(sessionSchluessel(id));
+  return o ? o.json() : null;
+}
+const speichereSession = (env, s) =>
+  env.R2.put(sessionSchluessel(s.id), JSON.stringify(s), { httpMetadata: { contentType: "application/json" } });
+
+async function alleSchluessel(env, prefix) {
+  const liste = [];
+  let cursor;
+  do {
+    const r = await env.R2.list({ prefix, cursor, limit: 1000 });
+    liste.push(...r.objects);
+    cursor = r.truncated ? r.cursor : undefined;
+  } while (cursor);
+  return liste;
+}
+
+function oeffentlich(s) {
+  return { id: s.id, titel: s.titel, aufnahme: s.aufnahme || { laeuft: false }, jetzt: Date.now() };
+}
+
+export async function onRequest({ request, env, params, waitUntil }) {
+  if (!env.R2) return json({ fehler: "Speicher nicht eingerichtet" }, 500);
+  const url = new URL(request.url);
+  const pfad = params.pfad || [];
+  const methode = request.method;
+  const kuerzel = request.headers.get("x-ll-team") || url.searchParams.get("k") || "";
+  const team = teamName(env, kuerzel);
+  const pw = request.headers.get("x-ll-pw") || "";
+
+  // ── Sessions verwalten (nur Team) ──
+  if (pfad[0] === "sessions") {
+    if (!team) return json({ fehler: "Kein Zugriff" }, 403);
+
+    if (pfad.length === 1 && methode === "GET") {
+      const objekte = await alleSchluessel(env, "sessions/");
+      const sessions = (await Promise.all(objekte.map(async (o) => (await env.R2.get(o.key))?.json()))).filter(Boolean);
+      sessions.sort((a, b) => (b.erstellt || 0) - (a.erstellt || 0));
+      return json({ sessions });
+    }
+
+    if (pfad.length === 1 && methode === "POST") {
+      const eingabe = await request.json().catch(() => ({}));
+      const titel = String(eingabe.titel || "").trim().slice(0, 80);
+      if (!titel) return json({ fehler: "Titel fehlt" }, 400);
+      let id = slug(titel) || "session";
+      if (await env.R2.head(sessionSchluessel(id))) id = (id.slice(0, 24) + zufall(4));
+      const session = { id, titel, pw: zufall(16), erstellt: Date.now(), von: team, aufnahme: { laeuft: false }, takes: [] };
+      await speichereSession(env, session);
+      return json({ session }, 201);
+    }
+
+    const session = await ladeSession(env, pfad[1]);
+    if (!session) return json({ fehler: "Session nicht gefunden" }, 404);
+
+    // Neues Passwort: alte Gast-Links gelten danach nicht mehr.
+    if (pfad[2] === "passwort" && methode === "POST") {
+      session.pw = zufall(16);
+      await speichereSession(env, session);
+      return json({ session });
+    }
+
+    if (pfad[2] === "aufnahmen" && methode === "GET") {
+      const objekte = await alleSchluessel(env, `aufnahmen/${session.id}/`);
+      const spuren = {};
+      for (const o of objekte) {
+        const [, , take, spur, datei] = o.key.split("/");
+        const s = (spuren[take + "/" + spur] ||= { take, spur, bytes: 0, teile: 0, fertig: false, name: spur, mime: "" });
+        if (datei === "meta.json") Object.assign(s, await (await env.R2.get(o.key)).json());
+        else if (datei === "fertig.json") s.fertig = true;
+        else { s.bytes += o.size; s.teile += 1; }
+      }
+      return json({ spuren: Object.values(spuren).sort((a, b) => (a.take + a.name < b.take + b.name ? 1 : -1)) });
+    }
+
+    if (pfad.length === 2 && methode === "DELETE") {
+      const objekte = await alleSchluessel(env, `aufnahmen/${session.id}/`);
+      for (let i = 0; i < objekte.length; i += 1000) await env.R2.delete(objekte.slice(i, i + 1000).map((o) => o.key));
+      await env.R2.delete(sessionSchluessel(session.id));
+      return json({ geloescht: true, dateien: objekte.length });
+    }
+    return json({ fehler: "Unbekannt" }, 404);
+  }
+
+  // ── Im Raum: Zustand, Start/Stopp, Upload ──
+  if (pfad[0] === "s") {
+    const session = await ladeSession(env, pfad[1]);
+    if (!session) return json({ fehler: "Session nicht gefunden" }, 404);
+    const darf = team || (pw && pw === session.pw);
+    if (!darf) return json({ fehler: "Kein Zugriff" }, 403);
+
+    if (pfad[2] === "status" && methode === "GET") {
+      return json({ ...oeffentlich(session), leitung: team || null });
+    }
+
+    if (pfad[2] === "aufnahme" && methode === "POST") {
+      if (!team) return json({ fehler: "Nur das Team startet die Aufnahme" }, 403);
+      const { aktion } = await request.json().catch(() => ({}));
+      if (aktion === "start" && !session.aufnahme?.laeuft) {
+        const d = new Date().toISOString().replace(/[-:T]/g, "").slice(0, 14);
+        const take = d.slice(0, 8) + "-" + d.slice(8);
+        session.aufnahme = { laeuft: true, take, start: Date.now(), von: team };
+        session.takes = [...(session.takes || []), take];
+      } else if (aktion === "stop" && session.aufnahme?.laeuft) {
+        session.aufnahme = { laeuft: false, take: session.aufnahme.take, ende: Date.now() };
+      }
+      await speichereSession(env, session);
+      return json(oeffentlich(session));
+    }
+
+    const take = url.searchParams.get("take") || "";
+    const spur = url.searchParams.get("spur") || "";
+    if ((pfad[2] === "teil" || pfad[2] === "fertig") && (!TAKE_OK.test(take) || !NAME_OK.test(spur) || !(session.takes || []).includes(take))) {
+      return json({ fehler: "Aufnahme unbekannt" }, 400);
+    }
+    const basis = `aufnahmen/${session.id}/${take}/${spur}/`;
+
+    if (pfad[2] === "teil" && methode === "PUT") {
+      const n = parseInt(url.searchParams.get("n"), 10);
+      if (!(n >= 0 && n < 100000)) return json({ fehler: "Teilnummer fehlt" }, 400);
+      const laenge = parseInt(request.headers.get("content-length") || "0", 10);
+      if (!laenge || laenge > MAX_TEIL) return json({ fehler: "Teil leer oder zu groß" }, 413);
+      if (n === 0) {
+        const meta = {
+          name: decodeURIComponent(request.headers.get("x-ll-name") || spur).slice(0, 60),
+          mime: (request.headers.get("content-type") || "video/webm").slice(0, 80),
+          start: parseInt(request.headers.get("x-ll-start") || "0", 10) || Date.now(),
+          breite: parseInt(request.headers.get("x-ll-breite") || "0", 10) || 0,
+          hoehe: parseInt(request.headers.get("x-ll-hoehe") || "0", 10) || 0,
+        };
+        await env.R2.put(basis + "meta.json", JSON.stringify(meta));
+      }
+      await env.R2.put(basis + String(n).padStart(6, "0"), request.body);
+      return json({ ok: true, n });
+    }
+
+    if (pfad[2] === "fertig" && methode === "POST") {
+      const eingabe = await request.json().catch(() => ({}));
+      await env.R2.put(basis + "fertig.json", JSON.stringify({ teile: eingabe.teile || 0, ende: Date.now() }));
+      return json({ ok: true });
+    }
+    return json({ fehler: "Unbekannt" }, 404);
+  }
+
+  // ── Download einer Spur als eine Datei (nur Team): /api/datei/<id>/<take>/<spur>?k=<kürzel> ──
+  if (pfad[0] === "datei" && methode === "GET") {
+    if (!team) return json({ fehler: "Kein Zugriff" }, 403);
+    const [, id, take, spur] = pfad;
+    if (!NAME_OK.test(id || "") || !TAKE_OK.test(take || "") || !NAME_OK.test(spur || "")) return json({ fehler: "Unbekannt" }, 404);
+    const basis = `aufnahmen/${id}/${take}/${spur}/`;
+    const objekte = await alleSchluessel(env, basis);
+    const teile = objekte.filter((o) => /\/[0-9]{6}$/.test(o.key)).sort((a, b) => (a.key < b.key ? -1 : 1));
+    if (!teile.length) return json({ fehler: "Keine Aufnahme" }, 404);
+    const meta = (await (await env.R2.get(basis + "meta.json"))?.json()) || {};
+    const endung = (meta.mime || "").includes("mp4") ? "mp4" : "webm";
+    const gesamt = teile.reduce((s, t) => s + t.size, 0);
+    const { readable, writable } = new FixedLengthStream(gesamt);
+    waitUntil((async () => {
+      try {
+        for (const t of teile) {
+          const o = await env.R2.get(t.key);
+          if (o) await o.body.pipeTo(writable, { preventClose: true });
+        }
+        await writable.close();
+      } catch (e) {
+        await writable.abort(e).catch(() => {});
+      }
+    })());
+    return new Response(readable, {
+      headers: {
+        "content-type": (meta.mime || "video/webm").split(";")[0],
+        "content-disposition": `attachment; filename="${id}_${take}_${slug(meta.name || spur) || spur}.${endung}"`,
+        "cache-control": "no-store",
+      },
+    });
+  }
+
+  return json({ fehler: "Unbekannt" }, 404);
+}

@@ -2,43 +2,64 @@
 <html lang="de">
 <head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><meta name="robots" content="noindex, nofollow" /><link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png" /><link rel="apple-touch-icon" href="/img/icon-180.png" /><link rel="stylesheet" href="/ll.css" /><title>Lehren Lieben. Studio</title></head>
 <body>
-<div class="seite" id="empfang">
+<div class="seite" id="empfang" hidden>
   <main class="mitte"><div class="blatt">
     <a class="marke" href="/"><img src="/img/logo-256.png" alt="" /><span>Lehren <em>Lieben.</em></span></a>
-    <h1>Schön, dass du da bist</h1>
-    <p>Gleich bist du bei uns im Studio. Zwei Dinge helfen der Aufnahme sehr: <strong>Kopfhörer</strong> und ein <strong>ruhiger Raum</strong>.</p>
-    <p>Dein Browser fragt gleich nach Kamera und Mikrofon. Bitte erlaube beides.</p>
+    <h1 id="gruss">Schön, dass du da bist</h1>
+    <p id="worum"></p>
+    <div id="gasttext">
+      <p>Zwei Dinge helfen der Aufnahme sehr: <strong>Kopfhörer</strong> und ein <strong>ruhiger Raum</strong>.</p>
+      <p>Dein Browser fragt gleich nach Kamera und Mikrofon. Bitte erlaube beides. Aufgenommen wird erst, wenn wir es ansagen. Dein Bild und dein Ton werden dann bei dir in voller Qualität aufgezeichnet und zu uns hochgeladen.</p>
+    </div>
     <form id="formular">
       <label class="feld" for="name">Dein Name</label>
       <input type="text" id="name" autocomplete="name" maxlength="40" required />
       <button class="knopf" type="submit">Beitreten</button>
     </form>
-    <p class="leise">Am besten funktioniert es mit Chrome oder Edge am Computer. Zum ersten Mal hier? <a id="zumcheck" href="/check">Mach vorher den Technik-Check</a>.</p>
+    <p class="leise" id="checkhinweis">Am besten funktioniert es mit Chrome oder Edge am Computer. Zum ersten Mal hier? <a id="zumcheck" href="/check">Mach vorher den Technik-Check</a>.</p>
   </div></main>
   <footer class="fuss"><a href="https://lehrenlieben.de/impressum">Impressum</a><a href="https://lehrenlieben.de/datenschutz">Datenschutz</a><a href="https://github.com/tobiaskammer-de/lehrenlieben-studio">Open Source (AGPL-3.0): Quellcode</a></footer>
 </div>
 <header class="raumkopf" id="raumkopf" hidden>
   <a class="marke" href="/"><img src="/img/logo-256.png" alt="" /><span>Lehren <em>Lieben.</em></span></a>
-  <div class="raumtitel"><strong>Studio</strong></div>
+  <div class="raumtitel"><span class="aufnahme" id="anzeige" aria-live="polite"></span><button class="aufnahmeknopf" id="knopf" hidden>Aufnahme starten</button><strong id="titel">Studio</strong></div>
 </header>
 <div class="buehne" id="buehne" hidden></div>
 <script src="/ll.js"></script>
+<script src="/aufnahme.js"></script>
 <script>
-  // Link-Form: /gast?f=<folge>#k=<passwort>. Das Passwort steht hinter #, also in keinem Server-Log.
-  const folge = LL.raumname(new URLSearchParams(location.search).get("f"));
-  const pw = new URLSearchParams(location.hash.slice(1)).get("k");
-  if (!folge || !pw) location.replace("/ungueltig");
-  document.getElementById("zumcheck").href = "/check" + location.search + location.hash;
-  document.getElementById("formular").addEventListener("submit", (e) => {
-    e.preventDefault();
-    const name = document.getElementById("name").value.trim();
-    if (!name) return;
-    document.getElementById("empfang").hidden = true;
-    document.getElementById("raumkopf").hidden = false;
-    const buehne = document.getElementById("buehne");
-    buehne.hidden = false;
-    LL.betreten(buehne, LL.raumAdresse({ raum: "ll" + folge, pw, name }));
-  });
+  // Link-Form: /gast?f=<session>#k=<passwort>  ·  Leitung: …#k=<passwort>&h=<kürzel>
+  // Alles hinter # bleibt im Browser und steht in keinem Server-Log.
+  (async () => {
+    const $ = (id) => document.getElementById(id);
+    const id = LL.raumname(new URLSearchParams(location.search).get("f"));
+    const hinten = new URLSearchParams(location.hash.slice(1));
+    const pw = hinten.get("k"), team = hinten.get("h");
+    if (!id || !pw) return location.replace("/ungueltig");
+    const r = await fetch("/api/s/" + id + "/status", { headers: team ? { "x-ll-team": team } : { "x-ll-pw": pw }, cache: "no-store" }).catch(() => null);
+    if (!r || !r.ok) return location.replace("/ungueltig");
+    const status = await r.json();
+    $("worum").textContent = "Gleich bist du bei uns im Studio: " + status.titel + ".";
+    $("titel").textContent = status.titel;
+    $("zumcheck").href = "/check" + location.search + "#k=" + encodeURIComponent(pw);
+    if (status.leitung) {
+      $("gruss").textContent = "Hallo " + status.leitung;
+      $("worum").textContent = "Du leitest die Session „" + status.titel + "“. Die Aufnahme startest und beendest du oben rechts im Raum, sie läuft dann bei allen gleichzeitig.";
+      $("gasttext").hidden = true; $("checkhinweis").hidden = true;
+      $("name").value = status.leitung;
+    }
+    $("empfang").hidden = false;
+    $("formular").addEventListener("submit", (e) => {
+      e.preventDefault();
+      const name = $("name").value.trim();
+      if (!name) return;
+      $("empfang").hidden = true;
+      $("raumkopf").hidden = false;
+      $("buehne").hidden = false;
+      LL.betreten($("buehne"), LL.raumAdresse({ raum: "ll" + id, pw, name, extras: ["quality=0"] }));
+      new LL.Aufnahme({ id, pw, team, name, frame: $("buehne").querySelector("iframe"), anzeige: $("anzeige"), knopf: $("knopf") });
+    });
+  })();
 </script>
 </body>
 </html>

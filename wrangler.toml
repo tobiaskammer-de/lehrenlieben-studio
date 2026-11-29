@@ -1,3 +1,9 @@
 name = "lehrenlieben-studio"
 pages_build_output_dir = "dist"
 compatibility_date = "2026-11-27"
+
+# Aufnahmen und Sessions (EU-Speicherort)
+[[r2_buckets]]
+binding = "R2"
+bucket_name = "lehrenlieben-studio"
+jurisdiction = "eu"
