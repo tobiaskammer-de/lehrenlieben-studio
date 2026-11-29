@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="de">
+<head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><meta name="robots" content="noindex, nofollow" /><link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png" /><link rel="apple-touch-icon" href="/img/icon-180.png" /><link rel="stylesheet" href="/ll.css" /><title>Teamraum · Lehren Lieben. Studio</title></head>
+<body class="raum">
+<header class="raumkopf">
+  <a class="marke" href="/"><img src="/img/logo-256.png" alt="" /><span>Lehren <em>Lieben.</em></span></a>
+  <div class="raumtitel"><strong>Teamraum</strong> · <span id="wer"></span></div>
+</header>
+<div class="buehne" id="buehne"></div>
+<script src="/ll.js"></script>
+<script>
+  // Wird von functions/t/[kuerzel].js gefüllt. Ohne gültiges Kürzel bleibt der Platzhalter stehen.
+  const daten = "__LL_DATEN__";
+  if (typeof daten !== "object") {
+    location.replace("/ungueltig");
+  } else {
+    document.getElementById("wer").textContent = daten.name;
+    LL.betreten(document.getElementById("buehne"), LL.raumAdresse(daten));
+  }
+</script>
+</body>
+</html>

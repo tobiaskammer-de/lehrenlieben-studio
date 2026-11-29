@@ -1,0 +1,13 @@
+{
+  "name": "lehrenlieben-studio",
+  "private": true,
+  "license": "AGPL-3.0-only",
+  "scripts": {
+    "bauen": "python3 tools/bauen.py",
+    "dev": "python3 tools/bauen.py && wrangler pages dev --port 8795",
+    "deploy": "python3 tools/bauen.py && wrangler pages deploy"
+  },
+  "devDependencies": {
+    "wrangler": "^4"
+  }
+}

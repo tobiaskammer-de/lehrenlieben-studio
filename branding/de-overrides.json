@@ -1,0 +1,13 @@
+{
+	"innerHTML": {
+		"join-room-with-camera": "Kamera und Mikrofon prüfen",
+		"start": "Beitreten",
+		"waiting-for-camera": "Kamera lädt, einen Moment",
+		"video-source": " Kamera:",
+		"select-audio-source": " Mikrofon:",
+		"select-output-source": " Kopfhörer oder Lautsprecher: "
+	},
+	"titles": {},
+	"placeholders": {},
+	"miscellaneous": {}
+}

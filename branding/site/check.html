@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="de">
+<head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><meta name="robots" content="noindex, nofollow" /><link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png" /><link rel="apple-touch-icon" href="/img/icon-180.png" /><link rel="stylesheet" href="/ll.css" /><title>Technik-Check · Lehren Lieben. Studio</title></head>
+<body>
+<div class="seite">
+  <main class="mitte"><div class="blatt breit">
+    <a class="marke" href="/"><img src="/img/logo-256.png" alt="" /><span>Lehren <em>Lieben.</em></span></a>
+    <p class="fortschritt" id="fortschritt" aria-live="polite">Schritt 1 von 5</p>
+    <div class="balken" aria-hidden="true"><div id="balken"></div></div>
+
+    <section data-schritt="1">
+      <h1>Technik-Check in fünf Schritten</h1>
+      <p>Schön, dass du bei uns zu Gast bist. Damit am Aufnahmetag alles entspannt läuft, prüfen wir jetzt kurz deine Technik. Das dauert etwa drei Minuten, und du bist dabei ganz für dich: Niemand sieht oder hört zu.</p>
+      <h2>Leg dir bereit</h2>
+      <ul class="tipps">
+        <li>Computer oder Laptop, kein Handy</li>
+        <li>Kopfhörer, am besten mit Kabel</li>
+        <li>einen ruhigen Raum</li>
+      </ul>
+      <p class="hinweis" id="browserhinweis" hidden></p>
+      <p class="hinweis">Gleich fragt dein Browser, ob er Kamera und Mikrofon verwenden darf. Bitte erlaube beides.</p>
+      <div class="knopfzeile"><button class="knopf" id="start">Los geht’s</button></div>
+      <p class="hinweis warn" id="fehler" hidden></p>
+    </section>
+
+    <section data-schritt="2" hidden>
+      <h1>Kamera</h1>
+      <p>Siehst du dich? Dann passt die Technik. Jetzt noch kurz aufs Bild schauen:</p>
+      <video class="vorschau" id="bild" autoplay playsinline muted></video>
+      <label class="feld" for="kamera" style="margin-top:0">Kamera</label>
+      <select id="kamera"></select>
+      <ul class="tipps" style="margin-top:18px">
+        <li>Kamera etwa auf Augenhöhe</li>
+        <li>Licht von vorn, zum Beispiel ein Fenster vor dir und nicht hinter dir</li>
+        <li>eine Handbreit Platz über dem Kopf</li>
+      </ul>
+      <div class="knopfzeile"><button class="knopf zweit" data-zurueck>Zurück</button><button class="knopf" data-weiter>Das Bild passt</button></div>
+    </section>
+
+    <section data-schritt="3" hidden>
+      <h1>Mikrofon</h1>
+      <p>Sprich ein paar Worte. Der Balken sollte deutlich ausschlagen.</p>
+      <div class="pegel" aria-hidden="true"><div id="pegel"></div></div>
+      <label class="feld" for="mikro" style="margin-top:14px">Mikrofon</label>
+      <select id="mikro"></select>
+      <h2>Probeaufnahme</h2>
+      <p>Nimm fünf Sekunden auf und hör dir an, wie du klingst. Sag zum Beispiel, was du heute gefrühstückt hast.</p>
+      <button class="knopf zweit klein" id="aufnehmen">Fünf Sekunden aufnehmen</button>
+      <audio id="probe" controls hidden></audio>
+      <p class="hinweis" id="probehinweis" hidden>Klingst du klar und nah? Wenn es hallt oder rauscht, hilft meist ein Headset oder ein Platz näher am Mikrofon. Du kannst die Aufnahme beliebig oft wiederholen.</p>
+      <div class="knopfzeile"><button class="knopf zweit" data-zurueck>Zurück</button><button class="knopf" data-weiter>Der Ton passt</button></div>
+    </section>
+
+    <section data-schritt="4" hidden>
+      <h1>Kopfhörer</h1>
+      <p>Bitte setz jetzt deine Kopfhörer auf. Ohne Kopfhörer nimmt dein Mikrofon unsere Stimmen mit auf, und das hört man später als Echo in der Folge.</p>
+      <label class="feld" for="ausgabe" id="ausgabefeld" hidden>Wiedergabe über</label>
+      <select id="ausgabe" hidden></select>
+      <button class="knopf zweit klein" id="ton">Testton abspielen</button>
+      <p class="hinweis" id="tonhinweis" hidden>Hörst du den Ton im Kopfhörer und nicht aus dem Lautsprecher? Dann ist alles richtig. Wenn nicht, wähle oben den Kopfhörer aus oder prüfe die Lautstärke.</p>
+      <div class="knopfzeile"><button class="knopf zweit" data-zurueck>Zurück</button><button class="knopf" data-weiter>Ich höre den Ton</button></div>
+    </section>
+
+    <section data-schritt="5" hidden>
+      <h1>Du bist startklar</h1>
+      <ul class="ergebnis" id="ergebnis"></ul>
+      <h2>Am Aufnahmetag</h2>
+      <ul class="tipps">
+        <li>denselben Computer, denselben Browser und dieselben Kopfhörer nehmen</li>
+        <li>andere Programme mit Kamera schließen, zum Beispiel Zoom oder Teams</li>
+        <li>Handy stumm, Tür zu, ein Glas Wasser neben dich</li>
+        <li>fünf Minuten vorher den Link aus deiner Einladung öffnen</li>
+      </ul>
+      <p class="leise" id="schlusswort">Wir freuen uns auf das Gespräch mit dir.</p>
+      <div class="knopfzeile"><button class="knopf zweit" id="nochmal">Check wiederholen</button><a class="knopf" id="insstudio" hidden>Jetzt ins Studio</a></div>
+    </section>
+  </div></main>
+  <footer class="fuss"><a href="https://lehrenlieben.de/impressum">Impressum</a><a href="https://lehrenlieben.de/datenschutz">Datenschutz</a><a href="https://github.com/tobiaskammer-de/lehrenlieben-studio">Open Source (AGPL-3.0): Quellcode</a></footer>
+</div>
+<script src="/ll.js"></script>
+<script src="/check.js"></script>
+</body>
+</html>
