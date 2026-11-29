@@ -4,6 +4,8 @@ Eigenes Aufnahme- und Besprechungsstudio von Lehren Lieben. (Tobias Kammer, Alex
 
 Die Raum-Technik stammt aus dem Open-Source-Projekt von Steve Seguin (github.com/steveseguin/vdo.ninja, AGPL-3.0). Dieses Repo ist eine veränderte Fassung davon und steht deshalb ebenfalls unter **AGPL-3.0** (`upstream/LICENCE.md`, `upstream/AGPLv3.md`). Es besteht keine Verbindung zum Originalprojekt, dessen Name und Logo werden hier nicht verwendet.
 
+Nicht unter der AGPL stehen das Logo und die Wortmarke von Lehren Lieben. (`branding/site/img/`): Sie gehören Lehren Lieben. und dürfen nicht für andere Angebote verwendet werden. Die Schriften Nunito und Playfair Display stehen unter der SIL Open Font License (`branding/site/fonts/`).
+
 ## Aufbau
 
 | Ordner | Inhalt |
@@ -59,4 +61,4 @@ Danach lokal Teamraum, Gastlink und Technik-Check durchklicken, erst dann veröf
 npm run deploy
 ```
 
-Ziel ist das Cloudflare-Pages-Projekt `lehrenlieben-studio`.
+Ziel ist das Cloudflare-Pages-Projekt `lehrenlieben-studio` (https://lehrenlieben-studio.pages.dev). `npm run deploy` veröffentlicht als Produktion, wenn der Git-Zweig `main` heißt.
