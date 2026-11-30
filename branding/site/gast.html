@@ -8,7 +8,7 @@
     <h1 id="gruss">Schön, dass du da bist</h1>
     <p id="worum"></p>
     <div id="gasttext">
-      <p>Zwei Dinge helfen der Aufnahme sehr: <strong>Kopfhörer</strong> und ein <strong>ruhiger Raum</strong>.</p>
+      <p>Bitte setz jetzt <strong>Kopfhörer</strong> auf, sie sind für die Aufnahme Pflicht: Wir nehmen deinen Ton ungefiltert auf, ohne Kopfhörer gibt es ein Echo. Dazu hilft ein <strong>ruhiger Raum</strong>.</p>
       <p>Dein Browser fragt gleich nach Kamera und Mikrofon. Bitte erlaube beides. Aufgenommen wird erst, wenn wir es ansagen. Dein Bild und dein Ton werden dann bei dir in voller Qualität aufgezeichnet und zu uns hochgeladen.</p>
     </div>
     <form id="formular">
@@ -56,8 +56,8 @@
       $("empfang").hidden = true;
       $("raumkopf").hidden = false;
       $("buehne").hidden = false;
-      LL.betreten($("buehne"), LL.raumAdresse({ raum: "ll" + id, pw, name, extras: ["quality=0"] }));
-      new LL.Aufnahme({ id, pw, team: !!status.leitung, name, frame: $("buehne").querySelector("iframe"), anzeige: $("anzeige"), knopf: $("knopf") });
+      LL.betreten($("buehne"), LL.raumAdresse({ raum: "ll" + id, pw, name, extras: ["quality=0", "aec=0", "autogain=0", "denoise=0"] }));
+      new LL.Aufnahme({ id, pw, team: !!status.leitung, name, audio: new AudioContext(), frame: $("buehne").querySelector("iframe"), anzeige: $("anzeige"), knopf: $("knopf") });
     });
   })();
 </script>

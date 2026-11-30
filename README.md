@@ -32,7 +32,12 @@ Die Raum-Ansicht liegt unter `/app/` und wird von unseren Seiten eingebettet. Im
 
 ## Aufnahme und Backend
 
-Jede Person im Aufnahmeraum zeichnet ihre eigene Kamera und ihr eigenes Mikrofon **lokal** auf (`branding/site/aufnahme.js`, MP4 mit H.264 und AAC, sonst WebM) und lädt die Teile laufend hoch. Start und Stopp gibt die Leitung im Raum für alle vor. Bricht ein Browser ab, bleibt alles erhalten, was bis dahin hochgeladen war.
+Jede Person im Aufnahmeraum zeichnet ihre eigene Kamera und ihr eigenes Mikrofon **lokal** auf (`branding/site/aufnahme.js`) und lädt die Teile laufend hoch. Je Person entstehen zwei Spuren:
+
+- Bild mit Ton als MP4 (H.264, bis 1080p, 8 Mbit/s; Ton AAC 320 kbit/s), sonst WebM
+- der Ton allein, verlustfrei als WAV (24 Bit, Abtastrate des Geräts, `ton-worklet.js`). Im Speicher liegen die rohen Abtastwerte, den WAV-Kopf setzt der Download davor.
+
+Im Aufnahmeraum sind Echo-Unterdrückung, Rauschfilter und automatische Lautstärke des Browsers aus (`aec=0`, `denoise=0`, `autogain=0`). Deshalb sind Kopfhörer für alle Pflicht. Im Teamraum bleiben die Filter an. Start und Stopp gibt die Leitung im Raum für alle vor. Bricht ein Browser ab, bleibt alles erhalten, was bis dahin hochgeladen war.
 
 Das Backend ist eine Pages Function (`functions/api/[[pfad]].js`) mit einem R2-Speicher (`lehrenlieben-studio`, Speicherort EU, Binding `R2`):
 

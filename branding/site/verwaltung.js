@@ -44,9 +44,10 @@
         if (s.take !== take) { take = s.take; liste.append(el("li", { className: "take", textContent: "Aufnahme vom " + takeDatum(take) })); }
         const laeuftNoch = session.aufnahme?.laeuft && session.aufnahme.take === s.take;
         const stand = s.fertig ? "vollständig" : laeuftNoch ? "läuft gerade" : "unvollständig";
-        const format = s.breite ? ` · ${s.breite}×${s.hoehe}` : "";
+        const istTon = (s.mime || "").includes("wav");
+        const format = istTon ? ` · WAV ${s.rate / 1000} kHz, ${s.bits} Bit, ${s.kanaele === 2 ? "Stereo" : "Mono"}` : s.breite ? ` · ${s.breite}×${s.hoehe}` : "";
         const link = el("a", { href: `/api/datei/${session.id}/${s.take}/${s.spur}`, textContent: "Herunterladen" });
-        liste.append(el("li", {}, el("span", {}, el("strong", { textContent: s.name }), el("small", { textContent: `${groesse(s.bytes)}${format} · ${stand}` })), link));
+        liste.append(el("li", {}, el("span", {}, el("strong", { textContent: istTon ? s.name + " · nur Ton, verlustfrei" : s.name + " · Bild und Ton" }), el("small", { textContent: `${groesse(s.bytes)}${format} · ${stand}` })), link));
       }
       ziel.replaceChildren(liste);
     } catch (e) { ziel.replaceChildren(el("p", { className: "leise", textContent: e.message })); }

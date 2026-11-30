@@ -173,6 +173,9 @@ export async function onRequest({ request, env, params, waitUntil }) {
           start: parseInt(request.headers.get("x-ll-start") || "0", 10) || Date.now(),
           breite: parseInt(request.headers.get("x-ll-breite") || "0", 10) || 0,
           hoehe: parseInt(request.headers.get("x-ll-hoehe") || "0", 10) || 0,
+          rate: parseInt(request.headers.get("x-ll-rate") || "0", 10) || 0,
+          kanaele: parseInt(request.headers.get("x-ll-kanaele") || "0", 10) || 0,
+          bits: parseInt(request.headers.get("x-ll-bits") || "0", 10) || 0,
         };
         await env.R2.put(basis + "meta.json", JSON.stringify(meta));
       }
@@ -198,11 +201,25 @@ export async function onRequest({ request, env, params, waitUntil }) {
     const teile = objekte.filter((o) => /\/[0-9]{6}$/.test(o.key)).sort((a, b) => (a.key < b.key ? -1 : 1));
     if (!teile.length) return json({ fehler: "Keine Aufnahme" }, 404);
     const meta = (await (await env.R2.get(basis + "meta.json"))?.json()) || {};
-    const endung = (meta.mime || "").includes("mp4") ? "mp4" : "webm";
+    const istWav = (meta.mime || "").includes("wav");
+    const endung = istWav ? "wav" : (meta.mime || "").includes("mp4") ? "mp4" : "webm";
     const gesamt = teile.reduce((s, t) => s + t.size, 0);
-    const { readable, writable } = new FixedLengthStream(gesamt);
+    // Die Tonspur liegt als rohe Abtastwerte im Speicher; der WAV-Kopf entsteht erst hier.
+    let kopf = new Uint8Array(0);
+    if (istWav) {
+      const k = meta.kanaele || 1, rate = meta.rate || 48000, bits = meta.bits || 24;
+      const v = new DataView(new ArrayBuffer(44));
+      const text = (o, t) => [...t].forEach((z, i) => v.setUint8(o + i, z.charCodeAt(0)));
+      text(0, "RIFF"); v.setUint32(4, 36 + gesamt, true); text(8, "WAVE"); text(12, "fmt ");
+      v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, k, true); v.setUint32(24, rate, true);
+      v.setUint32(28, rate * k * bits / 8, true); v.setUint16(32, k * bits / 8, true); v.setUint16(34, bits, true);
+      text(36, "data"); v.setUint32(40, gesamt, true);
+      kopf = new Uint8Array(v.buffer);
+    }
+    const { readable, writable } = new FixedLengthStream(gesamt + kopf.byteLength);
     waitUntil((async () => {
       try {
+        if (kopf.byteLength) { const w = writable.getWriter(); await w.write(kopf); w.releaseLock(); }
         for (const t of teile) {
           const o = await env.R2.get(t.key);
           if (o) await o.body.pipeTo(writable, { preventClose: true });
