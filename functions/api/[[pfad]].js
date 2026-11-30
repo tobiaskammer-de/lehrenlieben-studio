@@ -7,6 +7,8 @@
 // Das Geräte-Cookie ll_ich vom persönlichen Team-Link liefert nur den Namen.
 // Gast-Zugriff: Kopfzeile x-ll-pw (Session-Passwort), nur Zustand lesen und eigene Spur hochladen.
 import { json, teamName, slug, zufall, passwortStimmt, leitungsCookie, leitungsCookieWeg, leitungAngemeldet, kuerzelAus, anmeldungGesperrt, fehlversuch, versucheZuruecksetzen } from "../_lib/gemeinsam.js";
+import { ladeKalender } from "../_lib/kalender.js";
+import { einladung, versandEingerichtet, sende } from "../_lib/einladung.js";
 
 const NAME_OK = /^[a-z0-9-]{1,40}$/;
 const TAKE_OK = /^[0-9]{8}-[0-9]{6}$/;
@@ -94,6 +96,12 @@ export async function onRequest({ request, env, params, waitUntil }) {
   // Für die Verwaltungsseite: Ist dieses Gerät bekannt, und ist es angemeldet?
   if (pfad[0] === "ich" && methode === "GET") return json({ name: mitglied, angemeldet: !!team });
 
+  // ── Kalender „LehrenLieben“ (nur Team, nur lesend) ──
+  if (pfad[0] === "kalender" && methode === "GET") {
+    if (!team) return json({ fehler: "Bitte anmelden" }, 401);
+    try { return json(await ladeKalender(env)); } catch (e) { return json({ fehler: e.message }, 502); }
+  }
+
   // ── Sessions verwalten (nur Team) ──
   if (pfad[0] === "sessions") {
     if (!team) return json({ fehler: "Bitte anmelden" }, 401);
@@ -118,7 +126,9 @@ export async function onRequest({ request, env, params, waitUntil }) {
       const termin = String(eingabe.termin || "").trim();
       if (gastMail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(gastMail)) return json({ fehler: "Die Mailadresse sieht nicht richtig aus" }, 400);
       if (termin && !TERMIN_OK.test(termin)) return json({ fehler: "Datum oder Uhrzeit fehlt" }, 400);
-      if (gastName || gastMail) session.gast = { name: gastName, mail: gastMail };
+      const form = eingabe.form === "sie" ? "sie" : "du";
+      const anrede = String(eingabe.anrede || "").trim().slice(0, 80);
+      if (gastName || gastMail) session.gast = { name: gastName, mail: gastMail, form, anrede };
       if (termin) session.termin = termin;
       await speichereSession(env, session);
       return json({ session }, 201);
@@ -132,6 +142,22 @@ export async function onRequest({ request, env, params, waitUntil }) {
       session.pw = zufall(16);
       await speichereSession(env, session);
       return json({ session });
+    }
+
+    // Einladungsmail: ansehen (GET) und verschicken (POST)
+    if (pfad[2] === "einladung") {
+      const mail = einladung(session, url.origin);
+      if (!mail) return json({ fehler: "Für die Einladung fehlen Name des Gastes oder Termin" }, 400);
+      const stand = { versand: versandEingerichtet(env), gesendet: session.einladung || null };
+      if (methode === "GET") return json({ betreff: mail.betreff, html: mail.html, an: mail.an, ...stand });
+      if (methode === "POST") {
+        if (!mail.an) return json({ fehler: "Die Mailadresse des Gastes fehlt" }, 400);
+        if (!stand.versand) return json({ fehler: "Der Mailversand ist noch nicht eingerichtet" }, 503);
+        try { await sende(env, mail); } catch (e) { return json({ fehler: e.message }, 502); }
+        session.einladung = { am: Date.now(), von: team, an: mail.an };
+        await speichereSession(env, session);
+        return json({ ok: true, gesendet: session.einladung });
+      }
     }
 
     if (pfad[2] === "termin.ics" && methode === "GET") {

@@ -30,6 +30,12 @@ Die Raum-Ansicht liegt unter `/app/` und wird von unseren Seiten eingebettet. Im
 - `/teamraum` kurzer Weg in den Teamraum für Geräte, die den persönlichen Link schon einmal geöffnet haben
 - `/verwaltung` Verwaltung fürs Team: Sessions anlegen, Links für Gäste kopieren, Aufnahmen herunterladen, Passwort der Session erneuern, Session löschen. Zugang auf jedem Gerät mit dem Verwaltungspasswort (Secret `LEITUNG_PW`, danach Cookie `ll_leitung` für 30 Tage). Nach fünf Fehlversuchen von einer Internetadresse ist die Anmeldung von dort 15 Minuten gesperrt, nach 30 Fehlversuchen von unbekannten Geräten insgesamt für alle unbekannten Geräte (Zähler in R2 unter `sperre/`). `/Verwaltung` und der alte Weg `/t/<kürzel>/leitung` leiten dorthin weiter.
 
+## Kalender und Einladungsmail
+
+- **Kalender:** Die Verwaltung zeigt die nächsten 60 Tage des Lehren-Lieben-Kalenders (`functions/_lib/kalender.js`). Gelesen wird der veröffentlichte Link des iCloud-Kalenders (Secret `KALENDER_URL`, nur lesend, fünf Minuten zwischengespeichert). Eintragen kann die Seite dort nichts; je Session gibt es eine Kalenderdatei (`/api/sessions/<id>/termin.ics`).
+- **Session mit Gast:** Beim Anlegen lassen sich Name, Termin, Mailadresse, Du/Sie und die Anredezeile eintragen.
+- **Einladungsmail:** `functions/_lib/einladung.js` baut Betreff, gestaltete Fassung und Textfassung. Die Verwaltung zeigt sie als Vorschau. Verschickt wird nur auf Knopfdruck und nur, wenn die Secrets `RESEND_API_KEY` und `MAIL_FROM` gesetzt sind (optional `MAIL_REPLY_TO`, `MAIL_KOPIE`). Ohne sie bleibt es bei der Vorschau.
+
 ## Aufnahme und Backend
 
 Jede Person im Aufnahmeraum zeichnet ihre eigene Kamera und ihr eigenes Mikrofon **lokal** auf (`branding/site/aufnahme.js`) und lädt die Teile laufend hoch. Je Person entstehen zwei Spuren:

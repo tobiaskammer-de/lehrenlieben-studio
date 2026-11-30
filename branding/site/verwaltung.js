@@ -79,6 +79,8 @@
     }
     const termin = el("p", { className: "angaben", textContent: angaben.join(" · ") });
     if (session.termin) termin.append(" · ", el("a", { href: `/api/sessions/${session.id}/termin.ics`, textContent: "In den Kalender eintragen" }));
+    const mailKnopf = el("button", { className: "knopf zweit klein", type: "button", textContent: session.einladung ? "Einladung (gesendet)" : "Einladung ansehen" });
+    mailKnopf.addEventListener("click", () => zeigeEinladung(session));
     return el("section", { className: "session" },
       el("h2", { textContent: session.titel }),
       ...(angaben.length ? [termin] : []),
@@ -86,7 +88,8 @@
       el("div", { className: "knopfzeile" },
         el("a", { className: "knopf klein", href: raum, textContent: "Raum öffnen" }),
         kopierKnopf("Gastlink kopieren", gast),
-        kopierKnopf("Link zum Technik-Check kopieren", check)),
+        kopierKnopf("Link zum Technik-Check kopieren", check),
+        ...(session.termin && session.gast?.name ? [mailKnopf] : [])),
       aufnahmen,
       el("div", { className: "textzeile" }, neuLaden, neuPw, weg));
   }
@@ -113,21 +116,91 @@
     zeigeAnmeldung();
   });
 
+  // ── Einladungsmail: Vorschau und Versand ──
+  const mailFenster = $("mail-fenster");
+  let mailSession = null;
+  async function zeigeEinladung(session) {
+    mailSession = session;
+    $("mailfehler").hidden = true;
+    try {
+      const m = await api(`sessions/${session.id}/einladung`);
+      $("mail-kopf").textContent = `An: ${m.an || "keine Mailadresse eingetragen"} · Betreff: ${m.betreff}`;
+      $("mail-vorschau").srcdoc = m.html;
+      const knopf = $("mail-senden");
+      knopf.disabled = !m.versand || !m.an;
+      knopf.textContent = m.gesendet ? "Noch einmal senden" : "Jetzt senden";
+      if (m.gesendet) { $("mailfehler").textContent = `Gesendet am ${datum(m.gesendet.am)} von ${m.gesendet.von}.`; $("mailfehler").hidden = false; }
+      else if (!m.versand) { $("mailfehler").textContent = "Der Mailversand ist noch nicht eingerichtet. Die Vorschau zeigt, was der Gast bekäme."; $("mailfehler").hidden = false; }
+      mailFenster.showModal();
+    } catch (e) { melde(e.message); }
+  }
+  $("mail-zu").addEventListener("click", () => mailFenster.close());
+  $("mail-senden").addEventListener("click", async () => {
+    if (!mailSession || !confirm(`Einladung jetzt an ${mailSession.gast.mail} senden?`)) return;
+    $("mail-senden").disabled = true;
+    try {
+      await api(`sessions/${mailSession.id}/einladung`, { method: "POST" });
+      mailFenster.close(); lade();
+    } catch (e) { $("mailfehler").textContent = e.message; $("mailfehler").hidden = false; $("mail-senden").disabled = false; }
+  });
+
+  // ── Kalender ──
+  async function ladeKalender() {
+    const ziel = $("termine");
+    try {
+      const k = await api("kalender");
+      if (!k.eingerichtet) return ziel.replaceChildren(el("p", { className: "leise", textContent: "Der Kalender ist noch nicht verbunden" }));
+      if (!k.termine.length) return ziel.replaceChildren(el("p", { className: "leise", textContent: "In den nächsten Wochen steht nichts im Kalender" }));
+      const liste = el("ul", { className: "termine" });
+      const heute = new Date().toLocaleDateString("sv-SE");
+      let tag = "";
+      k.termine.forEach((t, i) => {
+        const d = new Date(t.start + ":00");
+        const eigenerTag = t.start.slice(0, 10) !== tag; tag = t.start.slice(0, 10);
+        const wann = t.ganztag ? "ganztägig" : `${t.start.slice(11)}–${t.ende.slice(11)}`;
+        const zeile = el("li", { className: (eigenerTag ? "neu" : "") + (tag === heute ? " heute" : "") },
+          el("span", { className: "tag", textContent: eigenerTag ? d.toLocaleDateString("de-DE", { weekday: "short", day: "2-digit", month: "2-digit" }) : "" }),
+          el("span", { className: "zeit", textContent: wann }), el("span", { className: "was", textContent: t.titel }));
+        if (i >= 8) zeile.hidden = true;
+        liste.append(zeile);
+      });
+      ziel.replaceChildren(liste);
+      if (k.termine.length > 8) {
+        const mehr = el("button", { className: "textknopf", type: "button", textContent: `Alle ${k.termine.length} Termine der nächsten 60 Tage zeigen` });
+        mehr.addEventListener("click", () => { liste.querySelectorAll("li").forEach((z) => (z.hidden = false)); mehr.remove(); });
+        ziel.append(mehr);
+      }
+    } catch (e) { ziel.replaceChildren(el("p", { className: "leise", textContent: e.message })); }
+  }
+
   async function lade() {
     melde("");
     try {
       const { sessions } = await api("sessions");
       $("drin").hidden = false; $("abmelden").hidden = false;
+      ladeKalender();
       $("liste").replaceChildren(...(sessions.length ? sessions.map(karte) : [el("p", { className: "leise", textContent: "Noch keine Session angelegt" })]));
     } catch (e) { if (e.message !== "Bitte anmelden") melde(e.message); }
   }
 
   // „Neue Session anlegen“ öffnet ein Fenster über der Seite.
   const fenster = $("neu-fenster");
+  // Anredezeile schlägt sich selbst vor, bis jemand sie von Hand ändert.
+  let anredeAngefasst = false;
+  const anredeVorschlag = () => {
+    if (anredeAngefasst) return;
+    const name = $("gastname").value.trim();
+    if (!name) { $("anrede").value = ""; return; }
+    $("anrede").value = $("form").value === "sie" ? `Hallo, Frau/Herr ${name.split(" ").slice(-1)[0]},` : `Hallo ${name.split(" ")[0]},`;
+  };
+  $("gastname").addEventListener("input", anredeVorschlag);
+  $("form").addEventListener("change", anredeVorschlag);
+  $("anrede").addEventListener("input", () => { anredeAngefasst = true; });
   $("zuneu").addEventListener("click", (e) => {
     e.preventDefault();
     $("neufehler").hidden = true;
-    for (const feld of ["titel", "gastname", "datum", "uhrzeit", "gastmail"]) $(feld).value = "";
+    for (const feld of ["titel", "gastname", "datum", "uhrzeit", "gastmail", "anrede"]) $(feld).value = "";
+    $("form").value = "du"; anredeAngefasst = false;
     fenster.showModal();
     $("titel").focus();
   });
@@ -141,7 +214,8 @@
     try {
       const datum = $("datum").value, uhrzeit = $("uhrzeit").value;
       if (!!datum !== !!uhrzeit) throw new Error("Bitte Datum und Uhrzeit zusammen eintragen");
-      const eingabe = { titel, gastName: $("gastname").value.trim(), gastMail: $("gastmail").value.trim(), termin: datum ? `${datum}T${uhrzeit}` : "" };
+      const eingabe = { titel, gastName: $("gastname").value.trim(), gastMail: $("gastmail").value.trim(), termin: datum ? `${datum}T${uhrzeit}` : "", form: $("form").value, anrede: $("anrede").value.trim() };
+      if (/Frau\/Herr/.test(eingabe.anrede)) throw new Error("Bitte in der Anrede „Frau“ oder „Herr“ auswählen");
       await api("sessions", { method: "POST", body: JSON.stringify(eingabe) });
       fenster.close();
       await lade();
