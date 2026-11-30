@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="de">
+<head><meta charset="utf-8" /><meta name="viewport" content="width=device-width, initial-scale=1" /><meta name="robots" content="noindex, nofollow" /><link rel="icon" type="image/png" sizes="32x32" href="/img/favicon-32.png" /><link rel="apple-touch-icon" href="/img/icon-180.png" /><link rel="stylesheet" href="/ll.css" /><title>Verwaltung · Lehren Lieben. Studio</title></head>
+<body>
+<div class="seite">
+  <main class="mitte oben"><div class="blatt breit leitung">
+    <a class="marke" href="/"><img src="/img/logo-256.png" alt="" /><span>Lehren <em>Lieben.</em></span></a>
+    <h1>Verwaltung</h1>
+    <p class="hinweis" id="unbekannt" hidden>Dieses Gerät kennen wir noch nicht. Öffne hier einmal deinen persönlichen Teamraum-Link, danach kannst du dich in der Verwaltung anmelden.</p>
+    <form id="anmeldung" hidden>
+      <p>Bitte gib das Passwort für die Verwaltung ein.</p>
+      <label class="feld" for="passwort">Passwort</label>
+      <div class="reihe"><input type="password" id="passwort" autocomplete="current-password" required /><button class="knopf" type="submit">Anmelden</button></div>
+      <p class="hinweis warn" id="anmeldefehler" hidden></p>
+    </form>
+    <div id="drin" hidden>
+    <nav class="menue" aria-label="Verwaltung">
+      <a class="menueknopf team" id="zumteam" href="/teamraum"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="16" r="6.5"/><path d="M11.5 38c0-7 5.6-11.5 12.5-11.5S36.5 31 36.5 38"/><circle cx="9.5" cy="19.5" r="4.5"/><path d="M2.5 35c0-4.6 3-8 7.5-8.6"/><circle cx="38.5" cy="19.5" r="4.5"/><path d="M45.5 35c0-4.6-3-8-7.5-8.6"/></svg><span><strong>Zum Teamraum</strong><small>Treffpunkt für Alex, Tobi, Bianca und Amina</small></span></a>
+      <a class="menueknopf neu" id="zuneu" href="#neu-bereich"><svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="19"/><path d="M24 15v18M15 24h18"/></svg><span><strong>Neue Session anlegen</strong><small>für eine Aufnahme mit Gästen</small></span></a>
+      <div class="menuezeile"><a href="#sessions">Alle Sessions</a><button class="textknopf" type="button" id="abmelden">Abmelden</button></div>
+    </nav>
+    <p id="hallo"></p>
+    <section class="gruppe neu" id="neu-bereich">
+      <h2>Neue Session anlegen</h2>
+      <p>Gib der Session einen Titel. Links und Passwort für die Gäste entstehen von selbst.</p>
+      <form id="neu">
+        <label class="feld" for="titel">Titel</label>
+        <div class="reihe"><input type="text" id="titel" maxlength="80" placeholder="zum Beispiel DAL 16 mit Julia" required /><button class="knopf" type="submit">Anlegen</button></div>
+      </form>
+      <p class="hinweis warn" id="fehler" hidden></p>
+    </section>
+    <section class="gruppe" id="sessions">
+      <h2>Sessions und ihre Aufnahmen</h2>
+      <div id="liste" aria-live="polite"></div>
+    </section>
+    </div>
+  </div></main>
+  <footer class="fuss"><a href="https://lehrenlieben.de/impressum">Impressum</a><a href="https://lehrenlieben.de/datenschutz">Datenschutz</a><a href="https://github.com/tobiaskammer-de/lehrenlieben-studio">Open Source (AGPL-3.0): Quellcode</a></footer>
+</div>
+<script src="/ll.js"></script>
+<script src="/verwaltung.js"></script>
+</body>
+</html>

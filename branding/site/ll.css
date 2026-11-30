@@ -36,8 +36,8 @@ h1 { font-family: var(--serif); font-weight: 700; font-size: clamp(32px, 5vw, 44
 .blatt p { font-size: 18px; font-weight: 300; color: var(--tinte2); margin-bottom: 14px; max-width: 34em; }
 .blatt p strong { font-weight: 700; color: var(--tinte); }
 .feld { display: block; margin: 28px 0 8px; font-weight: 700; font-size: 15px; }
-input[type="text"] { width: 100%; font: inherit; font-size: 18px; padding: 14px 16px; border: 1.5px solid rgba(42, 32, 24, 0.18); border-radius: 12px; background: #fff; color: var(--tinte); }
-input[type="text"]:focus-visible, .knopf:focus-visible, a:focus-visible { outline: 3px solid var(--teal); outline-offset: 2px; }
+input[type="text"], input[type="password"] { width: 100%; font: inherit; font-size: 18px; padding: 14px 16px; border: 1.5px solid rgba(42, 32, 24, 0.18); border-radius: 12px; background: #fff; color: var(--tinte); }
+input[type="text"]:focus-visible, input[type="password"]:focus-visible, .knopf:focus-visible, a:focus-visible { outline: 3px solid var(--teal); outline-offset: 2px; }
 .knopf { display: inline-flex; align-items: center; justify-content: center; margin-top: 22px; padding: 14px 32px; border: 0; border-radius: 100px; background: var(--amber); color: #fff; font: inherit; font-weight: 700; font-size: 17px; cursor: pointer; text-decoration: none; transition: background 0.2s; }
 .knopf:hover { background: var(--amber-dunkel); }
 .knopf[disabled] { opacity: 0.5; cursor: default; }
@@ -124,3 +124,35 @@ h2 { font-family: var(--serif); font-weight: 700; font-size: 22px; margin: 28px 
 .aufnahmeknopf:focus-visible { outline: 3px solid var(--teal); outline-offset: 2px; }
 .aufnahmeknopf[disabled] { opacity: 0.6; }
 @media (max-width: 720px) { .aufnahme { display: none; } .aufnahme[data-art="laeuft"], .aufnahme[data-art="laedt"] { display: inline; font-size: 12px; } }
+
+/* ── Leitungsseite: Menü und farbige Bereiche ────────────────────── */
+.blatt.leitung { max-width: 780px; }
+.menue { display: grid; grid-template-columns: 1.25fr 1fr; gap: 14px; margin: 22px 0 22px; }
+.menueknopf { display: flex; align-items: center; gap: 18px; padding: 22px 24px; border-radius: 18px; text-decoration: none; color: #fff; transition: background 0.2s; }
+.menueknopf svg { width: 54px; height: 54px; flex: none; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
+.menueknopf strong { display: block; font-size: 22px; font-weight: 800; line-height: 1.2; }
+.menueknopf small { display: block; font-size: 14px; font-weight: 400; opacity: 0.9; margin-top: 3px; line-height: 1.35; }
+.menueknopf.team { background: var(--teal); padding: 28px 28px; }
+.menueknopf.team:hover { background: #1E9A82; }
+.menueknopf.team svg { width: 72px; height: 72px; }
+.menueknopf.team strong { font-size: 27px; }
+.menueknopf.neu { background: var(--amber); }
+.menueknopf.neu:hover { background: var(--amber-dunkel); }
+.menueknopf:focus-visible { outline: 3px solid var(--tinte); outline-offset: 3px; }
+.menuezeile { grid-column: 1 / -1; display: flex; gap: 8px 24px; flex-wrap: wrap; justify-content: flex-end; font-size: 14px; color: var(--grau); }
+.menuezeile a { text-underline-offset: 3px; }
+.gruppe { background: var(--pergament); border-radius: 20px; padding: 26px 28px 28px; margin-top: 22px; scroll-margin-top: 16px; }
+.gruppe > h2 { margin-top: 0; font-size: 24px; }
+.gruppe > p { font-size: 16px; margin-bottom: 0; }
+.gruppe.neu { background: rgba(232, 149, 58, 0.14); }
+.gruppe .feld { margin-top: 16px; }
+.gruppe .session { background: #fff; border: 0; border-radius: 14px; padding: 4px 22px 18px; margin-top: 16px; }
+.gruppe .session h2 { font-size: 22px; margin-top: 16px; }
+.gruppe #liste > p.leise { margin-top: 8px; }
+@media (max-width: 640px) {
+  .menue { grid-template-columns: 1fr; }
+  .menueknopf.team svg { width: 58px; height: 58px; }
+  .menueknopf.team strong { font-size: 23px; }
+  .gruppe { padding: 20px 18px 22px; }
+  .gruppe .session { padding: 2px 16px 16px; }
+}

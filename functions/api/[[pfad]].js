@@ -3,8 +3,10 @@
 //   aufnahmen/<id>/<take>/<spur>/meta.json           wer, welches Format, Startzeit
 //   aufnahmen/<id>/<take>/<spur>/<000000…>           Teile der Aufnahme in Reihenfolge
 //   aufnahmen/<id>/<take>/<spur>/fertig.json         Spur ist vollständig hochgeladen
-// Team-Zugriff: Kopfzeile x-ll-team oder ?k=<kürzel>. Gast-Zugriff: Kopfzeile x-ll-pw (Session-Passwort).
-import { json, teamName, slug, zufall } from "../_lib/gemeinsam.js";
+// Leitung (Team): bekanntes Gerät (Cookie ll_ich vom persönlichen Team-Link; ersatzweise Kopfzeile x-ll-team)
+// UND Anmeldung mit dem Leitungspasswort (Cookie ll_leitung).
+// Gast-Zugriff: Kopfzeile x-ll-pw (Session-Passwort), nur Zustand lesen und eigene Spur hochladen.
+import { json, teamName, slug, zufall, passwortStimmt, leitungsCookie, leitungsCookieWeg, leitungAngemeldet, kuerzelAus } from "../_lib/gemeinsam.js";
 
 const NAME_OK = /^[a-z0-9-]{1,40}$/;
 const TAKE_OK = /^[0-9]{8}-[0-9]{6}$/;
@@ -40,13 +42,36 @@ export async function onRequest({ request, env, params, waitUntil }) {
   const url = new URL(request.url);
   const pfad = params.pfad || [];
   const methode = request.method;
-  const kuerzel = request.headers.get("x-ll-team") || url.searchParams.get("k") || "";
-  const team = teamName(env, kuerzel);
+  const kuerzel = kuerzelAus(request);
+  const mitglied = teamName(env, kuerzel);
   const pw = request.headers.get("x-ll-pw") || "";
+
+  // ── Anmelden und Abmelden der Leitung ──
+  if (pfad[0] === "anmelden" && methode === "POST") {
+    const { passwort } = await request.json().catch(() => ({}));
+    if (!mitglied || !(await passwortStimmt(env, passwort))) {
+      await new Promise((ok) => setTimeout(ok, 800));   // bremst Durchprobieren
+      return json({ fehler: "Das Passwort stimmt nicht" }, 403);
+    }
+    const antwort = json({ ok: true, name: mitglied });
+    antwort.headers.append("set-cookie", await leitungsCookie(env, kuerzel));
+    return antwort;
+  }
+  if (pfad[0] === "abmelden" && methode === "POST") {
+    const antwort = json({ ok: true });
+    antwort.headers.append("set-cookie", leitungsCookieWeg);
+    return antwort;
+  }
+
+  // Ab hier gilt als Team nur, wer das Kürzel hat und angemeldet ist.
+  const team = (await leitungAngemeldet(env, request, kuerzel)) ? mitglied : null;
+
+  // Für die Verwaltungsseite: Ist dieses Gerät bekannt, und ist es angemeldet?
+  if (pfad[0] === "ich" && methode === "GET") return json({ name: mitglied, angemeldet: !!team });
 
   // ── Sessions verwalten (nur Team) ──
   if (pfad[0] === "sessions") {
-    if (!team) return json({ fehler: "Kein Zugriff" }, 403);
+    if (!team) return json({ fehler: mitglied ? "Bitte anmelden" : "Kein Zugriff" }, mitglied ? 401 : 403);
 
     if (pfad.length === 1 && methode === "GET") {
       const objekte = await alleSchluessel(env, "sessions/");
@@ -158,7 +183,7 @@ export async function onRequest({ request, env, params, waitUntil }) {
     return json({ fehler: "Unbekannt" }, 404);
   }
 
-  // ── Download einer Spur als eine Datei (nur Team): /api/datei/<id>/<take>/<spur>?k=<kürzel> ──
+  // ── Download einer Spur als eine Datei (nur angemeldete Leitung): /api/datei/<id>/<take>/<spur> ──
   if (pfad[0] === "datei" && methode === "GET") {
     if (!team) return json({ fehler: "Kein Zugriff" }, 403);
     const [, id, take, spur] = pfad;

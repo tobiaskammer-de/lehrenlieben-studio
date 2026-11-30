@@ -28,15 +28,15 @@
 <script src="/ll.js"></script>
 <script src="/aufnahme.js"></script>
 <script>
-  // Link-Form: /gast?f=<session>#k=<passwort>  ·  Leitung: …#k=<passwort>&h=<kürzel>
+  // Link-Form: /gast?f=<session>#k=<passwort>. Wer in der Verwaltung angemeldet ist, leitet die Session.
   // Alles hinter # bleibt im Browser und steht in keinem Server-Log.
   (async () => {
     const $ = (id) => document.getElementById(id);
     const id = LL.raumname(new URLSearchParams(location.search).get("f"));
     const hinten = new URLSearchParams(location.hash.slice(1));
-    const pw = hinten.get("k"), team = hinten.get("h");
+    const pw = hinten.get("k");
     if (!id || !pw) return location.replace("/ungueltig");
-    const r = await fetch("/api/s/" + id + "/status", { headers: team ? { "x-ll-team": team } : { "x-ll-pw": pw }, cache: "no-store" }).catch(() => null);
+    const r = await fetch("/api/s/" + id + "/status", { headers: { "x-ll-pw": pw }, cache: "no-store" }).catch(() => null);
     if (!r || !r.ok) return location.replace("/ungueltig");
     const status = await r.json();
     $("worum").textContent = "Gleich bist du bei uns im Studio: " + status.titel + ".";
@@ -57,7 +57,7 @@
       $("raumkopf").hidden = false;
       $("buehne").hidden = false;
       LL.betreten($("buehne"), LL.raumAdresse({ raum: "ll" + id, pw, name, extras: ["quality=0"] }));
-      new LL.Aufnahme({ id, pw, team, name, frame: $("buehne").querySelector("iframe"), anzeige: $("anzeige"), knopf: $("knopf") });
+      new LL.Aufnahme({ id, pw, team: !!status.leitung, name, frame: $("buehne").querySelector("iframe"), anzeige: $("anzeige"), knopf: $("knopf") });
     });
   })();
 </script>

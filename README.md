@@ -26,8 +26,9 @@ Die Raum-Ansicht liegt unter `/app/` und wird von unseren Seiten eingebettet. Im
 - `/check` Technik-Check für Gäste in fünf Schritten (Kamera, Mikrofon mit Probeaufnahme, Kopfhörer). Läuft ganz im Browser, es wird nichts hochgeladen.
 - `/gast?f=<folge>#k=<passwort>` Empfang für Gäste, danach der Aufnahmeraum
 - `/check?f=<folge>#k=<passwort>` Technik-Check, der am Ende direkt ins Studio führt
-- `/t/<kürzel>` persönlicher Link in den Teamraum
-- `/t/<kürzel>/leitung` Leitungsseite fürs Team: Sessions anlegen, Links für Gäste kopieren, Aufnahmen herunterladen, Passwort erneuern, Session löschen
+- `/t/<kürzel>` persönlicher Link in den Teamraum. Er merkt sich das Gerät (Cookie `ll_ich`).
+- `/teamraum` kurzer Weg in den Teamraum für Geräte, die den persönlichen Link schon einmal geöffnet haben
+- `/verwaltung` Verwaltung fürs Team: Sessions anlegen, Links für Gäste kopieren, Aufnahmen herunterladen, Passwort der Session erneuern, Session löschen. Zugang nur auf einem bekannten Gerät **und** mit dem Verwaltungspasswort (Secret `LEITUNG_PW`, danach Cookie `ll_leitung` für 30 Tage). `/Verwaltung` und der alte Weg `/t/<kürzel>/leitung` leiten dorthin weiter.
 
 ## Aufnahme und Backend
 
@@ -44,15 +45,16 @@ aufnahmen/<id>/<take>/<spur>/fertig.json  Spur vollständig hochgeladen
 
 Der Download (`/api/datei/<id>/<take>/<spur>?k=<kürzel>`) hängt die Teile zu einer Datei aneinander. Die Startzeiten in `meta.json` erlauben es, die Spuren im Schnitt zueinander auszurichten (Genauigkeit etwa eine Zehntelsekunde).
 
-Zugriff: Team über das Kürzel (Kopfzeile `x-ll-team` oder `?k=`), Gäste nur mit dem Session-Passwort (`x-ll-pw`) und nur zum Hochladen ihrer eigenen Spur.
+Zugriff: Verwaltung, Start und Stopp der Aufnahme sowie Downloads nur für angemeldete Team-Geräte (Kürzel aus dem Geräte-Cookie plus Verwaltungspasswort). Gäste kommen nur mit dem Session-Passwort (`x-ll-pw`) hinein und dürfen nur den Zustand lesen und ihre eigene Spur hochladen. Wer in der Verwaltung angemeldet ist und einen Session-Link öffnet, leitet die Session.
 
 ## Team-Links
 
-Drei Secrets im Cloudflare-Pages-Projekt (lokal in `.dev.vars`, nie im Git):
+Secrets im Cloudflare-Pages-Projekt (lokal in `.dev.vars`, nie im Git, das Repo ist öffentlich):
 
 - `TEAM` JSON `{"<kürzel>": "<Name>", …}`
 - `TEAM_RAUM` Raumname
 - `TEAM_PW` Raumpasswort
+- `LEITUNG_PW` Passwort für die Verwaltung. Ändern meldet alle angemeldeten Geräte ab.
 
 Link verloren: Kürzel in `TEAM` ersetzen, die anderen Links bleiben gültig. Passwort tauschen: `TEAM_PW` ändern, niemand braucht einen neuen Link.
 

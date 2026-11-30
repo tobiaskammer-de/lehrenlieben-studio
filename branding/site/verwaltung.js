@@ -1,12 +1,9 @@
-// Leitungsseite: Sessions anlegen, Links kopieren, Aufnahmen herunterladen.
+// Verwaltung: Sessions anlegen, Links kopieren, Aufnahmen herunterladen.
+// Wer man ist, weiß der Server über das Geräte-Cookie vom persönlichen Team-Link; dazu kommt das Passwort.
 (() => {
-  if (typeof daten !== "object") return location.replace("/ungueltig");
   const $ = (id) => document.getElementById(id);
-  const kopf = { "x-ll-team": daten.kuerzel, "content-type": "application/json" };
+  const kopf = { "content-type": "application/json" };
   const basis = location.origin;
-  $("hallo").textContent = `Hallo ${daten.name}. Hier legst du Aufnahme-Sessions an, holst die Links für Gäste und lädst die fertigen Spuren herunter.`;
-  $("zumteam").href = "/t/" + daten.kuerzel;
-
   const el = (tag, eigenschaften = {}, ...kinder) => {
     const e = Object.assign(document.createElement(tag), eigenschaften);
     e.append(...kinder);
@@ -20,6 +17,7 @@
   async function api(pfad, optionen = {}) {
     const r = await fetch("/api/" + pfad, { headers: kopf, cache: "no-store", ...optionen });
     const d = await r.json().catch(() => ({}));
+    if (r.status === 401) { zeigeAnmeldung(); throw new Error("Bitte anmelden"); }
     if (!r.ok) throw new Error(d.fehler || "Das hat nicht geklappt");
     return d;
   }
@@ -47,7 +45,7 @@
         const laeuftNoch = session.aufnahme?.laeuft && session.aufnahme.take === s.take;
         const stand = s.fertig ? "vollständig" : laeuftNoch ? "läuft gerade" : "unvollständig";
         const format = s.breite ? ` · ${s.breite}×${s.hoehe}` : "";
-        const link = el("a", { href: `/api/datei/${session.id}/${s.take}/${s.spur}?k=${encodeURIComponent(daten.kuerzel)}`, textContent: "Herunterladen" });
+        const link = el("a", { href: `/api/datei/${session.id}/${s.take}/${s.spur}`, textContent: "Herunterladen" });
         liste.append(el("li", {}, el("span", {}, el("strong", { textContent: s.name }), el("small", { textContent: `${groesse(s.bytes)}${format} · ${stand}` })), link));
       }
       ziel.replaceChildren(liste);
@@ -57,7 +55,7 @@
   function karte(session) {
     const gast = `${basis}/gast?f=${session.id}#k=${session.pw}`;
     const check = `${basis}/check?f=${session.id}#k=${session.pw}`;
-    const raum = `/gast?f=${session.id}#k=${session.pw}&h=${daten.kuerzel}`;
+    const raum = `/gast?f=${session.id}#k=${session.pw}`;
     const aufnahmen = el("div", { className: "aufnahmen" });
     const neuPw = el("button", { className: "textknopf", type: "button", textContent: "Neues Passwort" });
     neuPw.addEventListener("click", async () => {
@@ -83,13 +81,39 @@
       el("div", { className: "textzeile" }, neuLaden, neuPw, weg));
   }
 
+  function zeigeAnmeldung() {
+    $("drin").hidden = true; $("abmelden").hidden = true;
+    $("anmeldung").hidden = false;
+    $("passwort").focus();
+  }
+  $("anmeldung").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    $("anmeldefehler").hidden = true;
+    const r = await fetch("/api/anmelden", { method: "POST", headers: kopf, body: JSON.stringify({ passwort: $("passwort").value }) }).catch(() => null);
+    $("passwort").value = "";
+    if (r && r.ok) { $("anmeldung").hidden = true; lade(); }
+    else { $("anmeldefehler").textContent = "Das Passwort stimmt nicht"; $("anmeldefehler").hidden = false; }
+  });
+  $("abmelden").addEventListener("click", async () => {
+    await fetch("/api/abmelden", { method: "POST", headers: kopf }).catch(() => {});
+    $("liste").replaceChildren();
+    zeigeAnmeldung();
+  });
+
   async function lade() {
     melde("");
     try {
       const { sessions } = await api("sessions");
+      $("drin").hidden = false; $("abmelden").hidden = false;
       $("liste").replaceChildren(...(sessions.length ? sessions.map(karte) : [el("p", { className: "leise", textContent: "Noch keine Session angelegt" })]));
-    } catch (e) { melde(e.message); }
+    } catch (e) { if (e.message !== "Bitte anmelden") melde(e.message); }
   }
+
+  $("zuneu").addEventListener("click", (e) => {
+    e.preventDefault();
+    $("neu-bereich").scrollIntoView({ behavior: "smooth", block: "start" });
+    $("titel").focus({ preventScroll: true });
+  });
 
   $("neu").addEventListener("submit", async (e) => {
     e.preventDefault();
@@ -98,5 +122,11 @@
     try { await api("sessions", { method: "POST", body: JSON.stringify({ titel }) }); $("titel").value = ""; lade(); }
     catch (err) { melde(err.message); }
   });
-  lade();
+  // Start: Ist das Gerät bekannt? Ist es schon angemeldet?
+  (async () => {
+    const ich = await fetch("/api/ich", { cache: "no-store" }).then((r) => r.json()).catch(() => ({}));
+    if (!ich.name) { $("unbekannt").hidden = false; return; }
+    $("hallo").textContent = `Hallo ${ich.name}. Hier legst du Sessions an, holst die Links für Gäste und lädst die fertigen Spuren herunter.`;
+    if (ich.angemeldet) lade(); else zeigeAnmeldung();
+  })();
 })();

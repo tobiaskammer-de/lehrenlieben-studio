@@ -24,7 +24,7 @@ LL.Aufnahme = class {
   }
 
   kopf(extra = {}) {
-    return { ...(this.team ? { "x-ll-team": this.team } : { "x-ll-pw": this.pw }), ...extra };
+    return { "x-ll-pw": this.pw, ...extra };   // die Leitung erkennt der Server am angemeldeten Gerät
   }
 
   async takt() {
