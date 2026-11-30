@@ -156,3 +156,16 @@ h2 { font-family: var(--serif); font-weight: 700; font-size: 22px; margin: 28px 
   .gruppe { padding: 20px 18px 22px; }
   .gruppe .session { padding: 2px 16px 16px; }
 }
+
+/* Namenswahl vor dem Teamraum */
+.namen { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 22px; }
+.namen .knopf { margin-top: 0; padding: 20px; font-size: 20px; background: var(--teal); }
+.namen .knopf:hover { background: #1E9A82; }
+
+/* Fenster über der Seite (Neue Session anlegen) */
+.fenster { border: 0; border-radius: 22px; padding: 30px 32px 30px; width: min(520px, calc(100vw - 32px)); background: var(--creme); color: var(--tinte); box-shadow: 0 20px 80px rgba(42, 32, 24, 0.30); margin: auto; }
+.fenster::backdrop { background: rgba(42, 32, 24, 0.55); }
+.fenster h2 { margin-top: 0; font-size: 26px; }
+.fenster p { font-size: 16px; font-weight: 300; color: var(--tinte2); }
+.fenster .feld { margin-top: 18px; }
+.fenster .knopfzeile { margin-top: 22px; }

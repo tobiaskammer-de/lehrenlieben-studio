@@ -112,19 +112,30 @@
     } catch (e) { if (e.message !== "Bitte anmelden") melde(e.message); }
   }
 
+  // „Neue Session anlegen“ öffnet ein Fenster über der Seite.
+  const fenster = $("neu-fenster");
   $("zuneu").addEventListener("click", (e) => {
     e.preventDefault();
-    $("neu-bereich").scrollIntoView({ behavior: "smooth", block: "start" });
-    $("titel").focus({ preventScroll: true });
+    $("neufehler").hidden = true;
+    $("titel").value = "";
+    fenster.showModal();
+    $("titel").focus();
   });
+  $("neu-zu").addEventListener("click", () => fenster.close());
+  fenster.addEventListener("click", (e) => { if (e.target === fenster) fenster.close(); });   // Klick neben das Fenster schließt es
 
   $("neu").addEventListener("submit", async (e) => {
     e.preventDefault();
     const titel = $("titel").value.trim();
     if (!titel) return;
-    try { await api("sessions", { method: "POST", body: JSON.stringify({ titel }) }); $("titel").value = ""; lade(); }
-    catch (err) { melde(err.message); }
+    try {
+      await api("sessions", { method: "POST", body: JSON.stringify({ titel }) });
+      fenster.close();
+      await lade();
+      $("sessions").scrollIntoView({ behavior: "smooth", block: "start" });
+    } catch (err) { $("neufehler").textContent = err.message; $("neufehler").hidden = false; }
   });
+
   // Start: Ist das Gerät bekannt? Ist es schon angemeldet?
   (async () => {
     const ich = await fetch("/api/ich", { cache: "no-store" }).then((r) => r.json()).catch(() => ({}));
