@@ -1,6 +1,6 @@
 # Lehren Lieben. Studio
 
-Eigenes Aufnahme- und Besprechungsstudio von Lehren Lieben. (Tobias Kammer, Alexander Böhle), gedacht für `studio.lehrenlieben.de`.
+Eigenes Aufnahme- und Besprechungsstudio von Lehren Lieben. (Tobias Kammer, Alexander Böhle), live unter https://studio.lehrenlieben.de.
 
 Die Raum-Technik stammt aus dem Open-Source-Projekt von Steve Seguin (github.com/steveseguin/vdo.ninja, AGPL-3.0). Dieses Repo ist eine veränderte Fassung davon und steht deshalb ebenfalls unter **AGPL-3.0** (`upstream/LICENCE.md`, `upstream/AGPLv3.md`). Es besteht keine Verbindung zum Originalprojekt, dessen Name und Logo werden hier nicht verwendet.
 
@@ -79,4 +79,4 @@ Danach lokal Teamraum, Gastlink und Technik-Check durchklicken, erst dann veröf
 npm run deploy
 ```
 
-Ziel ist das Cloudflare-Pages-Projekt `lehrenlieben-studio` (https://lehrenlieben-studio.pages.dev). `npm run deploy` veröffentlicht als Produktion, wenn der Git-Zweig `main` heißt.
+Ziel ist das Cloudflare-Pages-Projekt `lehrenlieben-studio` (https://studio.lehrenlieben.de, auch https://lehrenlieben-studio.pages.dev). Die Domain hängt über einen CNAME `studio` → `lehrenlieben-studio.pages.dev` im Wix-DNS von lehrenlieben.de. `npm run deploy` veröffentlicht als Produktion, wenn der Git-Zweig `main` heißt.
