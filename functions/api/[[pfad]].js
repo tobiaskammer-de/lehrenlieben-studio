@@ -3,10 +3,10 @@
 //   aufnahmen/<id>/<take>/<spur>/meta.json           wer, welches Format, Startzeit
 //   aufnahmen/<id>/<take>/<spur>/<000000…>           Teile der Aufnahme in Reihenfolge
 //   aufnahmen/<id>/<take>/<spur>/fertig.json         Spur ist vollständig hochgeladen
-// Leitung (Team): bekanntes Gerät (Cookie ll_ich vom persönlichen Team-Link; ersatzweise Kopfzeile x-ll-team)
-// UND Anmeldung mit dem Leitungspasswort (Cookie ll_leitung).
+// Verwaltung (Team): Anmeldung mit dem Verwaltungspasswort (Cookie ll_leitung), auf jedem Gerät möglich.
+// Das Geräte-Cookie ll_ich vom persönlichen Team-Link liefert nur den Namen.
 // Gast-Zugriff: Kopfzeile x-ll-pw (Session-Passwort), nur Zustand lesen und eigene Spur hochladen.
-import { json, teamName, slug, zufall, passwortStimmt, leitungsCookie, leitungsCookieWeg, leitungAngemeldet, kuerzelAus } from "../_lib/gemeinsam.js";
+import { json, teamName, slug, zufall, passwortStimmt, leitungsCookie, leitungsCookieWeg, leitungAngemeldet, kuerzelAus, anmeldungGesperrt, fehlversuch, versucheZuruecksetzen } from "../_lib/gemeinsam.js";
 
 const NAME_OK = /^[a-z0-9-]{1,40}$/;
 const TAKE_OK = /^[0-9]{8}-[0-9]{6}$/;
@@ -48,13 +48,18 @@ export async function onRequest({ request, env, params, waitUntil }) {
 
   // ── Anmelden und Abmelden der Leitung ──
   if (pfad[0] === "anmelden" && methode === "POST") {
+    if (await anmeldungGesperrt(env, request, !!mitglied)) {
+      return json({ fehler: "Zu viele Versuche. Bitte probier es in einer Viertelstunde noch einmal." }, 429);
+    }
     const { passwort } = await request.json().catch(() => ({}));
-    if (!mitglied || !(await passwortStimmt(env, passwort))) {
-      await new Promise((ok) => setTimeout(ok, 800));   // bremst Durchprobieren
+    if (!(await passwortStimmt(env, passwort))) {
+      await fehlversuch(env, request, !!mitglied);
+      await new Promise((ok) => setTimeout(ok, 800));
       return json({ fehler: "Das Passwort stimmt nicht" }, 403);
     }
+    await versucheZuruecksetzen(env, request);
     const antwort = json({ ok: true, name: mitglied });
-    antwort.headers.append("set-cookie", await leitungsCookie(env, kuerzel));
+    antwort.headers.append("set-cookie", await leitungsCookie(env));
     return antwort;
   }
   if (pfad[0] === "abmelden" && methode === "POST") {
@@ -63,15 +68,15 @@ export async function onRequest({ request, env, params, waitUntil }) {
     return antwort;
   }
 
-  // Ab hier gilt als Team nur, wer das Kürzel hat und angemeldet ist.
-  const team = (await leitungAngemeldet(env, request, kuerzel)) ? mitglied : null;
+  // Ab hier gilt als Team nur, wer mit dem Verwaltungspasswort angemeldet ist.
+  const team = (await leitungAngemeldet(env, request)) ? (mitglied || "Team") : null;
 
   // Für die Verwaltungsseite: Ist dieses Gerät bekannt, und ist es angemeldet?
   if (pfad[0] === "ich" && methode === "GET") return json({ name: mitglied, angemeldet: !!team });
 
   // ── Sessions verwalten (nur Team) ──
   if (pfad[0] === "sessions") {
-    if (!team) return json({ fehler: mitglied ? "Bitte anmelden" : "Kein Zugriff" }, mitglied ? 401 : 403);
+    if (!team) return json({ fehler: "Bitte anmelden" }, 401);
 
     if (pfad.length === 1 && methode === "GET") {
       const objekte = await alleSchluessel(env, "sessions/");

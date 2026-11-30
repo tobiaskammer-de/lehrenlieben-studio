@@ -28,7 +28,7 @@ Die Raum-Ansicht liegt unter `/app/` und wird von unseren Seiten eingebettet. Im
 - `/check?f=<folge>#k=<passwort>` Technik-Check, der am Ende direkt ins Studio führt
 - `/t/<kürzel>` persönlicher Link in den Teamraum. Er merkt sich das Gerät (Cookie `ll_ich`).
 - `/teamraum` kurzer Weg in den Teamraum für Geräte, die den persönlichen Link schon einmal geöffnet haben
-- `/verwaltung` Verwaltung fürs Team: Sessions anlegen, Links für Gäste kopieren, Aufnahmen herunterladen, Passwort der Session erneuern, Session löschen. Zugang nur auf einem bekannten Gerät **und** mit dem Verwaltungspasswort (Secret `LEITUNG_PW`, danach Cookie `ll_leitung` für 30 Tage). `/Verwaltung` und der alte Weg `/t/<kürzel>/leitung` leiten dorthin weiter.
+- `/verwaltung` Verwaltung fürs Team: Sessions anlegen, Links für Gäste kopieren, Aufnahmen herunterladen, Passwort der Session erneuern, Session löschen. Zugang auf jedem Gerät mit dem Verwaltungspasswort (Secret `LEITUNG_PW`, danach Cookie `ll_leitung` für 30 Tage). Nach fünf Fehlversuchen von einer Internetadresse ist die Anmeldung von dort 15 Minuten gesperrt, nach 30 Fehlversuchen von unbekannten Geräten insgesamt für alle unbekannten Geräte (Zähler in R2 unter `sperre/`). `/Verwaltung` und der alte Weg `/t/<kürzel>/leitung` leiten dorthin weiter.
 
 ## Aufnahme und Backend
 
@@ -45,7 +45,7 @@ aufnahmen/<id>/<take>/<spur>/fertig.json  Spur vollständig hochgeladen
 
 Der Download (`/api/datei/<id>/<take>/<spur>?k=<kürzel>`) hängt die Teile zu einer Datei aneinander. Die Startzeiten in `meta.json` erlauben es, die Spuren im Schnitt zueinander auszurichten (Genauigkeit etwa eine Zehntelsekunde).
 
-Zugriff: Verwaltung, Start und Stopp der Aufnahme sowie Downloads nur für angemeldete Team-Geräte (Kürzel aus dem Geräte-Cookie plus Verwaltungspasswort). Gäste kommen nur mit dem Session-Passwort (`x-ll-pw`) hinein und dürfen nur den Zustand lesen und ihre eigene Spur hochladen. Wer in der Verwaltung angemeldet ist und einen Session-Link öffnet, leitet die Session.
+Zugriff: Verwaltung, Start und Stopp der Aufnahme sowie Downloads nur nach Anmeldung mit dem Verwaltungspasswort. Das Geräte-Cookie vom persönlichen Team-Link liefert dabei nur den Namen. Gäste kommen nur mit dem Session-Passwort (`x-ll-pw`) hinein und dürfen nur den Zustand lesen und ihre eigene Spur hochladen. Wer in der Verwaltung angemeldet ist und einen Session-Link öffnet, leitet die Session.
 
 ## Team-Links
 

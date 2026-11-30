@@ -43,7 +43,7 @@ export async function ungueltig(env, request) {
 }
 
 // ── Anmeldung für die Leitung ──
-// Zusätzlich zum persönlichen Kürzel braucht die Leitung ein Passwort (Secret LEITUNG_PW).
+// Die Verwaltung ist mit einem Passwort geschützt (Secret LEITUNG_PW), auf jedem Gerät.
 // Nach der Anmeldung liegt ein signiertes Cookie im Browser (30 Tage, nur für diese Adresse).
 const COOKIE = "ll_leitung";
 const TAGE = 30;
@@ -68,20 +68,55 @@ export async function passwortStimmt(env, eingabe) {
   return gleich(await signatur(env, "pw:" + String(eingabe || "")), await signatur(env, "pw:" + env.LEITUNG_PW));
 }
 
-export async function leitungsCookie(env, kuerzel) {
+export async function leitungsCookie(env) {
   const bis = Date.now() + TAGE * 86400000;
-  const wert = `${bis}.${await signatur(env, bis + ":" + kuerzel)}`;
+  const wert = `${bis}.${await signatur(env, "angemeldet:" + bis)}`;
   return `${COOKIE}=${wert}; Path=/; Max-Age=${TAGE * 86400}; HttpOnly; Secure; SameSite=Strict`;
 }
 
 export const leitungsCookieWeg = `${COOKIE}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Strict`;
 
-// true, wenn das Kürzel zum Team gehört UND der Browser mit dem Leitungspasswort angemeldet ist.
-export async function leitungAngemeldet(env, request, kuerzel) {
-  if (!env.LEITUNG_PW || !teamName(env, kuerzel)) return false;
+// true, wenn dieser Browser mit dem Verwaltungspasswort angemeldet ist.
+export async function leitungAngemeldet(env, request) {
+  if (!env.LEITUNG_PW) return false;
   const treffer = (request.headers.get("cookie") || "").match(new RegExp("(?:^|;\\s*)" + COOKIE + "=([0-9]+)\\.([0-9a-f]+)"));
   if (!treffer || +treffer[1] < Date.now()) return false;
-  return gleich(treffer[2], await signatur(env, treffer[1] + ":" + kuerzel));
+  return gleich(treffer[2], await signatur(env, "angemeldet:" + treffer[1]));
+}
+
+// ── Sperre gegen Durchprobieren des Passworts ──
+// Je Internetadresse höchstens 5 Fehlversuche in 15 Minuten; insgesamt höchstens 30 von unbekannten Geräten.
+const FENSTER = 15 * 60 * 1000;
+const MAX_JE_ADRESSE = 5;
+const MAX_ALLE = 30;
+
+async function zaehler(env, schluessel) {
+  const o = await env.R2.get(schluessel);
+  const z = o ? await o.json().catch(() => null) : null;
+  return z && Date.now() - z.seit < FENSTER ? z : { n: 0, seit: Date.now() };
+}
+
+async function sperrSchluessel(request) {
+  const adresse = request.headers.get("cf-connecting-ip") || "unbekannt";
+  const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode("ll-sperre:" + adresse)));
+  return "sperre/" + Array.from(hash.slice(0, 10), (b) => b.toString(16).padStart(2, "0")).join("") + ".json";
+}
+
+export async function anmeldungGesperrt(env, request, bekanntesGeraet) {
+  if ((await zaehler(env, await sperrSchluessel(request))).n >= MAX_JE_ADRESSE) return true;
+  return !bekanntesGeraet && (await zaehler(env, "sperre/alle.json")).n >= MAX_ALLE;
+}
+
+export async function fehlversuch(env, request, bekanntesGeraet) {
+  const schluessel = [await sperrSchluessel(request), ...(bekanntesGeraet ? [] : ["sperre/alle.json"])];
+  for (const k of schluessel) {
+    const z = await zaehler(env, k);
+    await env.R2.put(k, JSON.stringify({ n: z.n + 1, seit: z.seit }));
+  }
+}
+
+export async function versucheZuruecksetzen(env, request) {
+  await env.R2.delete(await sperrSchluessel(request));
 }
 
 // ── Gerät merken ──

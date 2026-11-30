@@ -1,5 +1,5 @@
 // Verwaltung: Sessions anlegen, Links kopieren, Aufnahmen herunterladen.
-// Wer man ist, weiß der Server über das Geräte-Cookie vom persönlichen Team-Link; dazu kommt das Passwort.
+// Zugang mit dem Verwaltungspasswort. Den Namen kennt der Server nur auf Geräten mit persönlichem Team-Link.
 (() => {
   const $ = (id) => document.getElementById(id);
   const kopf = { "content-type": "application/json" };
@@ -92,7 +92,10 @@
     const r = await fetch("/api/anmelden", { method: "POST", headers: kopf, body: JSON.stringify({ passwort: $("passwort").value }) }).catch(() => null);
     $("passwort").value = "";
     if (r && r.ok) { $("anmeldung").hidden = true; lade(); }
-    else { $("anmeldefehler").textContent = "Das Passwort stimmt nicht"; $("anmeldefehler").hidden = false; }
+    else {
+      $("anmeldefehler").textContent = r && r.status === 429 ? "Zu viele Versuche. Bitte probier es in einer Viertelstunde noch einmal." : "Das Passwort stimmt nicht";
+      $("anmeldefehler").hidden = false;
+    }
   });
   $("abmelden").addEventListener("click", async () => {
     await fetch("/api/abmelden", { method: "POST", headers: kopf }).catch(() => {});
@@ -125,8 +128,7 @@
   // Start: Ist das Gerät bekannt? Ist es schon angemeldet?
   (async () => {
     const ich = await fetch("/api/ich", { cache: "no-store" }).then((r) => r.json()).catch(() => ({}));
-    if (!ich.name) { $("unbekannt").hidden = false; return; }
-    $("hallo").textContent = `Hallo ${ich.name}. Hier legst du Sessions an, holst die Links für Gäste und lädst die fertigen Spuren herunter.`;
+    $("hallo").textContent = `Hallo${ich.name ? " " + ich.name : ""}. Hier legst du Sessions an, holst die Links für Gäste und lädst die fertigen Spuren herunter.`;
     if (ich.angemeldet) lade(); else zeigeAnmeldung();
   })();
 })();
