@@ -216,10 +216,12 @@
       if (!!datum !== !!uhrzeit) throw new Error("Bitte Datum und Uhrzeit zusammen eintragen");
       const eingabe = { titel, gastName: $("gastname").value.trim(), gastMail: $("gastmail").value.trim(), termin: datum ? `${datum}T${uhrzeit}` : "", form: $("form").value, anrede: $("anrede").value.trim() };
       if (/Frau\/Herr/.test(eingabe.anrede)) throw new Error("Bitte in der Anrede „Frau“ oder „Herr“ auswählen");
-      await api("sessions", { method: "POST", body: JSON.stringify(eingabe) });
+      const { session: neu } = await api("sessions", { method: "POST", body: JSON.stringify(eingabe) });
       fenster.close();
       await lade();
-      $("sessions").scrollIntoView({ behavior: "smooth", block: "start" });
+      // Mit Gast, Termin und Mailadresse geht es direkt zur Einladung: ansehen und mit einem Klick senden.
+      if (neu.gast?.name && neu.gast?.mail && neu.termin) zeigeEinladung(neu);
+      else $("sessions").scrollIntoView({ behavior: "smooth", block: "start" });
     } catch (err) { $("neufehler").textContent = err.message; $("neufehler").hidden = false; }
   });
 

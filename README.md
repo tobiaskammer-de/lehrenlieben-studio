@@ -34,7 +34,7 @@ Die Raum-Ansicht liegt unter `/app/` und wird von unseren Seiten eingebettet. Im
 
 - **Kalender:** Die Verwaltung zeigt die nächsten 60 Tage des Lehren-Lieben-Kalenders (`functions/_lib/kalender.js`). Gelesen wird der veröffentlichte Link des iCloud-Kalenders (Secret `KALENDER_URL`, nur lesend, fünf Minuten zwischengespeichert). Eintragen kann die Seite dort nichts; je Session gibt es eine Kalenderdatei (`/api/sessions/<id>/termin.ics`).
 - **Session mit Gast:** Beim Anlegen lassen sich Name, Termin, Mailadresse, Du/Sie und die Anredezeile eintragen.
-- **Einladungsmail:** `functions/_lib/einladung.js` baut Betreff, gestaltete Fassung und Textfassung. Die Verwaltung zeigt sie als Vorschau. Verschickt wird nur auf Knopfdruck und nur, wenn die Secrets `RESEND_API_KEY` und `MAIL_FROM` gesetzt sind (optional `MAIL_REPLY_TO`, `MAIL_KOPIE`). Ohne sie bleibt es bei der Vorschau.
+- **Einladungsmail:** `functions/_lib/einladung.js` baut Betreff, gestaltete Fassung und Textfassung. Die Verwaltung zeigt sie als Vorschau. Verschickt wird nur auf Knopfdruck und nur, wenn die Secrets `RESEND_API_KEY` und `MAIL_FROM` gesetzt sind (optional `MAIL_REPLY_TO`, `MAIL_KOPIE`). Ohne sie bleibt es bei der Vorschau. Absender ist „Alex und Tobi von Lehren Lieben.“ über hallo@tobiaskammer.de (die einzige beim Maildienst eingerichtete Domain), Antworten und eine Blindkopie gehen an dieselbe Adresse. Nach dem Setzen eines Secrets einmal neu veröffentlichen (`npm run deploy`), erst dann gilt es. Nach dem Anlegen einer Session mit Gast, Termin und Mailadresse öffnet sich die Einladung von selbst.
 
 ## Aufnahme und Backend
 
