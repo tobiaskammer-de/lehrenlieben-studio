@@ -48,13 +48,17 @@ export function einladung(s, basis) {
 
   const text = [
     anrede, "", einstieg, "", T.wir, "", T.technikTitel + ":", ...TECHNIK.map((p) => "- " + p), "",
-    T.check, "Technik-Check starten: " + check, "", "Am Aufnahmetag:", T.tag, "Ins Studio: " + raum, "",
+    T.check, "Technik-Check starten: " + check, "", "Am Aufnahmetag:", T.tag, "", `TERMIN: ${datum}, ${uhrzeit} Uhr`, "Ins Studio: " + raum, "",
     T.schluss, "", "Herzliche Grüße", T.gruss, "", "Lehren Lieben. · https://lehrenlieben.de",
   ].join("\n");
 
   // Farben und Schriften wie lehrenlieben.de; Tabellen, damit es in allen Mailprogrammen hält.
   const serif = "'Playfair Display', Georgia, 'Times New Roman', serif", sans = "Nunito, 'Helvetica Neue', Helvetica, Arial, sans-serif";
   const absatz = (x) => `<p style="margin:0 0 16px;font-family:${sans};font-size:17px;line-height:1.65;color:#4A3F35;">${esc(x)}</p>`;
+  // Termin fett im Einstieg und noch einmal groß über dem Studio-Knopf
+  const wann = `${datum} um ${uhrzeit} Uhr`;
+  const einstiegHtml = `<p style="margin:0 0 16px;font-family:${sans};font-size:17px;line-height:1.65;color:#4A3F35;">${esc(einstieg).replace(esc(wann), `<strong style="color:#2A2018;">${esc(wann)}</strong>`)}</p>`;
+  const terminZeile = `<p style="margin:4px 0 12px;font-family:${sans};font-size:20px;line-height:1.4;color:#2A2018;font-weight:800;">${esc(datum)}, ${esc(uhrzeit)} Uhr</p>`;
   const titel = (x) => `<h2 style="margin:30px 0 12px;font-family:${serif};font-size:22px;line-height:1.25;color:#2A2018;font-weight:700;">${esc(x)}</h2>`;
   const knopf = (label, ziel, farbe) => `<table role="presentation" cellpadding="0" cellspacing="0" style="margin:6px 0 8px;"><tr><td style="border-radius:100px;background:${farbe};"><a href="${esc(ziel)}" style="display:inline-block;padding:14px 32px;font-family:${sans};font-size:17px;font-weight:700;color:#ffffff;text-decoration:none;border-radius:100px;">${esc(label)}</a></td></tr></table>`;
   const html = `<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${esc(betreff)}</title></head>
@@ -68,14 +72,14 @@ export function einladung(s, basis) {
   </tr></table>
 </td></tr>
 <tr><td style="background:#ffffff;border-radius:20px;padding:34px 34px 30px;">
-  ${absatz(anrede)}${absatz(einstieg)}${absatz(T.wir)}
+  ${absatz(anrede)}${einstiegHtml}${absatz(T.wir)}
   ${titel(T.technikTitel)}
   <table role="presentation" cellpadding="0" cellspacing="0" width="100%" style="background:#F5EEE4;border-radius:14px;"><tr><td style="padding:16px 20px 6px;">
     ${TECHNIK.map((p) => `<p style="margin:0 0 10px;font-family:${sans};font-size:16px;line-height:1.5;color:#2A2018;"><span style="color:#E8953A;font-weight:700;">•</span>&nbsp; ${esc(p)}</p>`).join("")}
   </td></tr></table>
   <div style="height:22px;line-height:22px;">&nbsp;</div>
   ${absatz(T.check)}${knopf("Technik-Check starten", check, "#E8953A")}
-  ${titel("Am Aufnahmetag")}${absatz(T.tag)}${knopf("Ins Studio", raum, "#25B397")}
+  ${titel("Am Aufnahmetag")}${absatz(T.tag)}${terminZeile}${knopf("Ins Studio", raum, "#25B397")}
   <div style="height:18px;line-height:18px;">&nbsp;</div>
   ${absatz(T.schluss)}
   <p style="margin:0;font-family:${sans};font-size:17px;line-height:1.65;color:#4A3F35;">Herzliche Grüße<br><strong style="color:#2A2018;">${esc(T.gruss)}</strong></p>
