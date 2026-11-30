@@ -10,6 +10,8 @@ import { json, teamName, slug, zufall, passwortStimmt, leitungsCookie, leitungsC
 
 const NAME_OK = /^[a-z0-9-]{1,40}$/;
 const TAKE_OK = /^[0-9]{8}-[0-9]{6}$/;
+const TERMIN_OK = /^[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}$/;   // Ortszeit Europe/Berlin
+const TERMIN_MINUTEN = 90;
 const MAX_TEIL = 64 * 1024 * 1024;
 
 const sessionSchluessel = (id) => `sessions/${id}.json`;
@@ -34,7 +36,25 @@ async function alleSchluessel(env, prefix) {
 }
 
 function oeffentlich(s) {
-  return { id: s.id, titel: s.titel, aufnahme: s.aufnahme || { laeuft: false }, jetzt: Date.now() };
+  return { id: s.id, titel: s.titel, gast: s.gast?.name || "", termin: s.termin || "", aufnahme: s.aufnahme || { laeuft: false }, jetzt: Date.now() };
+}
+
+// Kalenderdatei (.ics) für den Aufnahmetermin einer Session.
+function kalenderdatei(s, basis) {
+  const z = (n) => String(n).padStart(2, "0");
+  const [j, m, t, h, min] = s.termin.match(/[0-9]+/g).map(Number);
+  const ende = new Date(Date.UTC(j, m - 1, t, h, min + TERMIN_MINUTEN));
+  const lokal = (d) => `${d.getUTCFullYear()}${z(d.getUTCMonth() + 1)}${z(d.getUTCDate())}T${z(d.getUTCHours())}${z(d.getUTCMinutes())}00`;
+  const text = (x) => String(x).replace(/\\/g, "\\\\").replace(/([,;])/g, "\\$1").replace(/\n/g, "\\n");
+  const jetzt = new Date().toISOString().replace(/[-:]/g, "").slice(0, 15) + "Z";
+  const titel = "Aufnahme: " + s.titel + (s.gast?.name ? " mit " + s.gast.name : "");
+  const notiz = `Aufnahme im Lehren Lieben. Studio\nVerwaltung: ${basis}/verwaltung\nLink für den Gast: ${basis}/gast?f=${s.id}#k=${s.pw}`;
+  return [
+    "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Lehren Lieben.//Studio//DE", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
+    "BEGIN:VEVENT", `UID:${s.id}@studio.lehrenlieben.de`, `DTSTAMP:${jetzt}`,
+    `DTSTART;TZID=Europe/Berlin:${lokal(new Date(Date.UTC(j, m - 1, t, h, min)))}`, `DTEND;TZID=Europe/Berlin:${lokal(ende)}`,
+    `SUMMARY:${text(titel)}`, `DESCRIPTION:${text(notiz)}`, `URL:${basis}/verwaltung`, "END:VEVENT", "END:VCALENDAR", "",
+  ].join("\r\n");
 }
 
 export async function onRequest({ request, env, params, waitUntil }) {
@@ -92,6 +112,14 @@ export async function onRequest({ request, env, params, waitUntil }) {
       let id = slug(titel) || "session";
       if (await env.R2.head(sessionSchluessel(id))) id = (id.slice(0, 24) + zufall(4));
       const session = { id, titel, pw: zufall(16), erstellt: Date.now(), von: team, aufnahme: { laeuft: false }, takes: [] };
+      // Angaben zum Gast und zum Termin sind freiwillig (interne Sessions brauchen sie nicht).
+      const gastName = String(eingabe.gastName || "").trim().slice(0, 80);
+      const gastMail = String(eingabe.gastMail || "").trim().slice(0, 120);
+      const termin = String(eingabe.termin || "").trim();
+      if (gastMail && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(gastMail)) return json({ fehler: "Die Mailadresse sieht nicht richtig aus" }, 400);
+      if (termin && !TERMIN_OK.test(termin)) return json({ fehler: "Datum oder Uhrzeit fehlt" }, 400);
+      if (gastName || gastMail) session.gast = { name: gastName, mail: gastMail };
+      if (termin) session.termin = termin;
       await speichereSession(env, session);
       return json({ session }, 201);
     }
@@ -104,6 +132,13 @@ export async function onRequest({ request, env, params, waitUntil }) {
       session.pw = zufall(16);
       await speichereSession(env, session);
       return json({ session });
+    }
+
+    if (pfad[2] === "termin.ics" && methode === "GET") {
+      if (!session.termin) return json({ fehler: "Kein Termin eingetragen" }, 404);
+      return new Response(kalenderdatei(session, url.origin), {
+        headers: { "content-type": "text/calendar; charset=utf-8", "content-disposition": `attachment; filename="aufnahme-${session.id}.ics"`, "cache-control": "no-store" },
+      });
     }
 
     if (pfad[2] === "aufnahmen" && methode === "GET") {

@@ -71,8 +71,17 @@
     const neuLaden = el("button", { className: "textknopf", type: "button", textContent: "Aufnahmen aktualisieren" });
     neuLaden.addEventListener("click", () => zeigeAufnahmen(session, aufnahmen));
     zeigeAufnahmen(session, aufnahmen);
+    const angaben = [];
+    if (session.gast?.name) angaben.push("Gast: " + session.gast.name + (session.gast.mail ? " (" + session.gast.mail + ")" : ""));
+    if (session.termin) {
+      const t = new Date(session.termin);
+      angaben.push("Aufnahme am " + t.toLocaleDateString("de-DE", { weekday: "long", day: "2-digit", month: "2-digit", year: "numeric" }) + ", " + session.termin.slice(11) + " Uhr");
+    }
+    const termin = el("p", { className: "angaben", textContent: angaben.join(" · ") });
+    if (session.termin) termin.append(" · ", el("a", { href: `/api/sessions/${session.id}/termin.ics`, textContent: "In den Kalender eintragen" }));
     return el("section", { className: "session" },
       el("h2", { textContent: session.titel }),
+      ...(angaben.length ? [termin] : []),
       el("p", { className: "leise", textContent: `angelegt am ${datum(session.erstellt)} von ${session.von}` + (session.aufnahme?.laeuft ? " · Aufnahme läuft" : "") }),
       el("div", { className: "knopfzeile" },
         el("a", { className: "knopf klein", href: raum, textContent: "Raum öffnen" }),
@@ -118,7 +127,7 @@
   $("zuneu").addEventListener("click", (e) => {
     e.preventDefault();
     $("neufehler").hidden = true;
-    $("titel").value = "";
+    for (const feld of ["titel", "gastname", "datum", "uhrzeit", "gastmail"]) $(feld).value = "";
     fenster.showModal();
     $("titel").focus();
   });
@@ -130,7 +139,10 @@
     const titel = $("titel").value.trim();
     if (!titel) return;
     try {
-      await api("sessions", { method: "POST", body: JSON.stringify({ titel }) });
+      const datum = $("datum").value, uhrzeit = $("uhrzeit").value;
+      if (!!datum !== !!uhrzeit) throw new Error("Bitte Datum und Uhrzeit zusammen eintragen");
+      const eingabe = { titel, gastName: $("gastname").value.trim(), gastMail: $("gastmail").value.trim(), termin: datum ? `${datum}T${uhrzeit}` : "" };
+      await api("sessions", { method: "POST", body: JSON.stringify(eingabe) });
       fenster.close();
       await lade();
       $("sessions").scrollIntoView({ behavior: "smooth", block: "start" });

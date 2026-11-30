@@ -42,6 +42,7 @@
     $("worum").textContent = "Gleich bist du bei uns im Studio: " + status.titel + ".";
     $("titel").textContent = status.titel;
     $("zumcheck").href = "/check" + location.search + "#k=" + encodeURIComponent(pw);
+    if (status.gast && !status.leitung) $("name").value = status.gast;   // Name aus der Einladung, lässt sich ändern
     if (status.leitung) {
       $("gruss").textContent = "Hallo " + status.leitung;
       $("worum").textContent = "Du leitest die Session „" + status.titel + "“. Die Aufnahme startest und beendest du oben rechts im Raum, sie läuft dann bei allen gleichzeitig.";

@@ -28,10 +28,18 @@
   </div></main>
   <dialog class="fenster" id="neu-fenster" aria-labelledby="neu-titel">
     <h2 id="neu-titel">Neue Session anlegen</h2>
-    <p>Gib der Session einen Titel. Links und Passwort für die Gäste entstehen von selbst.</p>
+    <p>Gib der Session einen Titel. Links und Passwort für den Gast entstehen von selbst. Gast, Termin und Mailadresse kannst du gleich mit eintragen.</p>
     <form id="neu">
       <label class="feld" for="titel">Titel</label>
       <input type="text" id="titel" maxlength="80" placeholder="zum Beispiel DAL 16 mit Julia" required />
+      <label class="feld" for="gastname">Name des Gastes</label>
+      <input type="text" id="gastname" maxlength="80" autocomplete="off" />
+      <div class="zwei">
+        <div><label class="feld" for="datum">Datum</label><input type="date" id="datum" /></div>
+        <div><label class="feld" for="uhrzeit">Uhrzeit</label><input type="time" id="uhrzeit" step="300" /></div>
+      </div>
+      <label class="feld" for="gastmail">Mailadresse des Gastes</label>
+      <input type="email" id="gastmail" maxlength="120" autocomplete="off" />
       <p class="hinweis warn" id="neufehler" hidden></p>
       <div class="knopfzeile"><button class="knopf" type="submit">Anlegen</button><button class="knopf zweit" type="button" id="neu-zu">Abbrechen</button></div>
     </form>
