@@ -1,5 +1,5 @@
 // Einladungsmail an den Gast einer Session: Betreff, gestaltete Fassung (HTML) und reine Textfassung.
-// Der Wortlaut ist von Tobias freizugeben, bevor der Versand eingeschaltet wird.
+// Wortlaut von Tobias am 30.11.2026 freigegeben (mit dem Schlusssatz „Wir freuen uns auf das Gespräch“).
 
 const esc = (x) => String(x).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
@@ -10,7 +10,7 @@ const TEXTE = {
     technikTitel: "Das brauchst du",
     check: "Eine Profi-Ausstattung brauchst du nicht. Klick dich vorab in drei Minuten durch unseren Technik-Check (Kamera, Mikrofon mit Probeaufnahme, Kopfhörer), dann weißt du, dass am Aufnahmetag alles läuft.",
     tag: "Öffne den Link etwa zehn Minuten vorher: Dein Name steht schon da, du erlaubst nur noch Kamera und Mikrofon. Aufgenommen wird erst, wenn wir es ansagen. Bild und Ton werden bei dir auf dem Gerät aufgezeichnet und zu uns hochgeladen. Lass das Fenster nach dem Gespräch deshalb bitte offen, bis oben „Aufnahme hochgeladen“ steht.",
-    schluss: "Sollte vorher noch etwas sein, antworte einfach auf diese Mail. Bis dahin!",
+    schluss: "Sollte vorher noch etwas sein, antworte einfach auf diese Mail. Wir freuen uns auf das Gespräch mit dir!",
     gruss: "Alex und Tobi",
   },
   sie: {
@@ -19,7 +19,7 @@ const TEXTE = {
     technikTitel: "Das brauchen Sie",
     check: "Eine Profi-Ausstattung brauchen Sie nicht. Klicken Sie sich vorab in drei Minuten durch unseren Technik-Check (Kamera, Mikrofon mit Probeaufnahme, Kopfhörer), dann wissen Sie, dass am Aufnahmetag alles läuft.",
     tag: "Öffnen Sie den Link etwa zehn Minuten vorher: Ihr Name steht schon da, Sie erlauben nur noch Kamera und Mikrofon. Aufgenommen wird erst, wenn wir es ansagen. Bild und Ton werden bei Ihnen auf dem Gerät aufgezeichnet und zu uns hochgeladen. Lassen Sie das Fenster nach dem Gespräch deshalb bitte offen, bis oben „Aufnahme hochgeladen“ steht.",
-    schluss: "Sollte vorher noch etwas sein, antworten Sie einfach auf diese Mail. Bis dahin!",
+    schluss: "Sollte vorher noch etwas sein, antworten Sie einfach auf diese Mail. Wir freuen uns auf das Gespräch mit Ihnen!",
     gruss: "Alexander Böhle und Tobias Kammer",
   },
 };
